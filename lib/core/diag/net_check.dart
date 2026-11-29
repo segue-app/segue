@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
-import '../models/track.dart';
-import '../sources/music_source.dart';
+import 'package:segue_core/track.dart';
+import 'package:segue_sources/music_source.dart';
 
 /// One service the app talks to, and whether it answers from here.
 class NetResult {

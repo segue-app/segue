@@ -4,8 +4,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import '../l10n/l10n.dart';
-import '../models/track.dart';
+import 'package:segue_core/l10n.dart';
+import 'package:segue_core/track.dart';
+
 import '../player/player_handler.dart';
 
 /// Feeds the "living notch" on MacBooks (drawn natively, see

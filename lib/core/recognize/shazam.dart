@@ -4,10 +4,11 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
-import '../models/track.dart';
+import 'package:segue_core/track.dart';
+
 import 'shazam_signature.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 /// A song Shazam recognised.
 class RecognizedSong {

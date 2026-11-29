@@ -10,16 +10,16 @@ import 'package:media_kit/media_kit.dart' hide Track;
 import 'package:segue/core/downloads/audio_cache.dart';
 import 'package:segue/core/downloads/download_manager.dart';
 import 'package:segue/core/library/library_store.dart';
-import 'package:segue/core/models/track.dart';
+import 'package:segue_core/track.dart';
 import 'package:segue/core/player/audio_fx.dart';
-import 'package:segue/core/dj/beat_service.dart';
+import 'package:segue_beats/beat_service.dart';
 import 'package:segue/core/player/player_handler.dart';
-import 'package:segue/core/sources/audius_source.dart';
-import 'package:segue/core/sources/match_source.dart';
-import 'package:segue/core/sources/music_source.dart';
-import 'package:segue/core/sources/soundcloud_source.dart';
-import 'package:segue/core/sources/youtube_source.dart';
-import 'package:segue/core/sources/sponsorblock.dart';
+import 'package:segue_sources/audius_source.dart';
+import 'package:segue_sources/match_source.dart';
+import 'package:segue_sources/music_source.dart';
+import 'package:segue_sources/soundcloud_source.dart';
+import 'package:segue_sources/youtube_source.dart';
+import 'package:segue_sources/sponsorblock.dart';
 import 'package:segue/core/catalog/deezer.dart';
 import 'package:segue/core/catalog/wave.dart';
 
@@ -610,10 +610,28 @@ void main() {
       expect(worstNew, lessThan(400));
       expect(player.index, 1);
       expect(switchedAt, lessThan(11000)); // before the old song's music ended
-      // The catalogue has 89 against 140 bpm: too far apart to meet, so the
-      // new song keeps its own tempo rather than being pushed part way.
-      expect(speed, 1.0);
-      expect(later, 1.0);
+      // The new song is brought to the old one's tempo only when the
+      // catalogue's tempos are close (within 10 %, half and double time
+      // counting as the same); otherwise it keeps its own. The catalogue's
+      // numbers change over time, so the expectation follows them.
+      final bpmA = await catalog.bpm('Luis Fonsi', 'Despacito');
+      final bpmB = await catalog.bpm('Ed Sheeran', 'Shape of You');
+      var expected = 1.0;
+      if (bpmA != null && bpmB != null) {
+        var r = bpmA / bpmB;
+        while (r > 1.4) {
+          r /= 2;
+        }
+        while (r < 0.7) {
+          r *= 2;
+        }
+        if ((r - 1).abs() <= 0.1) expected = r.clamp(0.96, 1.04);
+      }
+      // ignore: avoid_print
+      print('catalogue: $bpmA against $bpmB bpm, expected speed $expected');
+      expect(speed, closeTo(expected, 0.005));
+      // It eases back to the song's own tempo only after the mix.
+      expect(later, closeTo(expected, 0.01));
       await player.stop();
     },
     timeout: const Timeout(Duration(minutes: 3)),

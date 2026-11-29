@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../library/library.dart';
-import '../library/library_store.dart';
-import '../models/track.dart';
+
+import 'package:segue_core/track.dart';
+
 import 'deezer.dart';
-import 'taste.dart';
+import 'catalog.dart';
 
 /// An artist you listen to, for "Твои исполнители".
 class FavArtist {
@@ -70,7 +71,7 @@ Future<Artist?> _deezerArtist(
 ) async {
   final key = name.toLowerCase();
   final now = DateTime.now().millisecondsSinceEpoch;
-  final hit = library.kvGet('artist_dz', key);
+  final hit = library.kvGet(Kv.artistDeezer, key);
   if (hit is Map && now - (hit['at'] as int? ?? 0) < 7 * 86400000) {
     final id = hit['id'];
     return id is int
@@ -83,10 +84,10 @@ Future<Artist?> _deezerArtist(
   }
   try {
     final a = await catalog.findArtist(name, strict: true);
-    library.kvPut('artist_dz', key, {
+    library.kvPut(Kv.artistDeezer, key, {
       'at': now,
       if (a != null) ...{'id': a.id, 'name': a.name, 'picture': a.picture},
-    }, keep: 500);
+    });
     return a;
   } catch (_) {
     return null;

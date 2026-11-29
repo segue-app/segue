@@ -5,7 +5,6 @@ import '../../core/library/search_history.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/catalog/deezer.dart';
-import '../../core/catalog/wave.dart';
 import '../../core/player/player.dart';
 import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
@@ -15,12 +14,13 @@ import '../widgets/nav.dart';
 import '../widgets/track_tile.dart';
 import 'album_screen.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 import '../widgets/collection.dart';
 import '../widgets/track_actions.dart';
 import '../widgets/h_scroll.dart';
 import '../widgets/segue_loader.dart';
+import '../../core/catalog/catalog.dart';
 
 /// Artist: photo, play / wave, popular tracks, releases, similar artists.
 class ArtistScreen extends ConsumerWidget {

@@ -13,16 +13,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit/media_kit.dart' hide Track;
 import 'package:segue/core/app_visibility.dart';
 import 'package:segue/core/library/library.dart';
-import 'package:segue/core/library/library_store.dart';
-import 'package:segue/core/lyrics/lyrics.dart';
-import 'package:segue/core/lyrics/translate.dart';
-import 'package:segue/core/models/track.dart';
+import 'package:segue/core/lyrics/lyrics_service.dart';
+import 'package:segue_core/track.dart';
 import 'package:segue/core/player/player.dart';
-import 'package:segue/core/player/player_handler.dart';
 import 'package:segue/ui/theme/theme.dart';
 import 'package:segue/ui/widgets/living_backdrop.dart';
 import 'package:segue/ui/widgets/lyrics_view.dart';
 import 'package:segue/ui/widgets/wavy_progress.dart';
+import 'package:segue/core/lyrics/lyrics.dart';
 
 const _track = Track(
   id: 'perf',

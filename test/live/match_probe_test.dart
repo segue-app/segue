@@ -5,9 +5,9 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:segue/core/models/track.dart';
-import 'package:segue/core/sources/match_source.dart';
-import 'package:segue/core/sources/youtube_source.dart';
+import 'package:segue_core/track.dart';
+import 'package:segue_sources/match_source.dart';
+import 'package:segue_sources/youtube_source.dart';
 
 /// Real songs as an import would bring them (Deezer metadata), matched on
 /// YouTube. Prints what was picked; run by hand: flutter test test/live.

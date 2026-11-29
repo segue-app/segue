@@ -1,8 +1,8 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:segue/core/library/library_store.dart';
-import 'package:segue/core/models/track.dart';
-import 'package:segue/core/player/car_browser.dart';
+import 'package:segue_core/track.dart';
+import 'package:segue/core/integrations/car_browser.dart';
 
 Track _t(String id, [String artist = 'A']) =>
     Track(id: id, source: SourceKind.youtube, title: id, artist: artist);
@@ -22,6 +22,7 @@ void main() {
         library: lib,
         playList: (list, start, {context}) async =>
             played.add('${list[start].id} of ${list.length} ($context)'),
+        waveTitle: () => 'Моя волна',
         startWave: () async => waves++,
         search: (q) async => [_t('web $q')],
       );

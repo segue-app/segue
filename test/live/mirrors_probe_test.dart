@@ -4,7 +4,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:segue/core/sources/yt_mirrors.dart';
+import 'package:segue_sources/yt_mirrors.dart';
 
 void main() {
   test('mirror search', () async {

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/catalog/deezer.dart';
 import 'screens/album_screen.dart';
 import 'screens/artist_screen.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
+import '../core/catalog/catalog.dart';
 
 /// Opens pages inside the current tab from anywhere (track menus, the
 /// full-screen player). The shell plugs its navigator in.

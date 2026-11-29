@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/catalog/deezer.dart';
 import '../../core/library/library.dart';
 import '../../core/library/search_history.dart';
 import '../theme/theme.dart';
@@ -9,9 +8,10 @@ import '../widgets/artwork.dart';
 import '../widgets/collection.dart';
 import '../widgets/track_actions.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 import '../widgets/segue_loader.dart';
+import '../../core/catalog/catalog.dart';
 
 /// A ready-made playlist from the catalogue: listen, or keep a copy.
 class MixScreen extends ConsumerWidget {

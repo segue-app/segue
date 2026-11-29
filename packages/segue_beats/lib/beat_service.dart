@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart';
 
-import '../models/track.dart';
+import 'package:segue_core/track.dart';
 import 'beat_grid.dart';
 import 'pcm_decoder.dart';
 

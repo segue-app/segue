@@ -4,7 +4,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:segue/core/library/library_store.dart';
-import 'package:segue/core/models/track.dart';
+import 'package:segue_core/track.dart';
 import 'package:segue/core/sync/shared_playlists.dart';
 
 Track _t(String id) =>

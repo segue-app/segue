@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 /// This build's version; keep in step with pubspec.yaml.
@@ -63,7 +62,3 @@ Future<AppUpdate?> checkForUpdateFrom(
     },
   );
 }
-
-final updateProvider = FutureProvider<AppUpdate?>(
-  (ref) => checkForUpdate().catchError((Object _) => null),
-);

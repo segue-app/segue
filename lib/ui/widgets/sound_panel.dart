@@ -9,7 +9,7 @@ import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
 import 'motion.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 import 'h_scroll.dart';
 

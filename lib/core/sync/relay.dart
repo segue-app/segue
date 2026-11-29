@@ -13,10 +13,12 @@ import 'package:typed_data/typed_buffers.dart';
 
 import '../app_visibility.dart';
 import '../library/library_store.dart';
-import '../models/track.dart';
+
+import 'package:segue_core/track.dart';
+
 import '../player/player_handler.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 /// Another device of this user, as seen through the relay.
 @immutable
@@ -254,7 +256,9 @@ class Relay {
     try {
       final applied = jsonDecode(library.getMeta('relay_applied') ?? '{}');
       _appliedRev.addAll((applied as Map).cast<String, String>());
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('relay: applied revisions unreadable: $e');
+    }
     // Paired later (on Wi-Fi, or another device joined us): wake up.
     _wakeSub = library.changes.listen((_) {
       if (!_online && _hasPeers) unawaited(goOnline());

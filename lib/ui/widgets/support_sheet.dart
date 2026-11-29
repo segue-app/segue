@@ -6,7 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../theme/theme.dart';
 import 'motion.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 /// "Support the author": the bank QR codes (Kyrgyzstan), Boosty from
 /// anywhere, and a star on GitHub. The codes are bundled, so the sheet

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../models/track.dart';
+import 'package:segue_core/track.dart';
 
 /// Links to a song that anyone can open: in Segue if they have it, on
 /// YouTube otherwise (the web page decides, see docs/t/index.html).

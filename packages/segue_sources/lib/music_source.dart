@@ -1,4 +1,4 @@
-import '../models/track.dart';
+import 'package:segue_core/track.dart';
 
 /// A place music can be searched and streamed from.
 ///

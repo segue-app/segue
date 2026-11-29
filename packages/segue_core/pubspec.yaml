@@ -1,0 +1,8 @@
+name: segue_core
+description: Segue's foundation - the Track model and translations. No Flutter, no I/O.
+publish_to: none
+version: 1.0.0
+resolution: workspace
+
+environment:
+  sdk: ^3.13.4

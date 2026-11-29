@@ -1,11 +1,13 @@
+import 'package:flutter/foundation.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../library/library_store.dart';
-import '../models/track.dart';
+
+import 'package:segue_core/track.dart';
 
 /// What you like, learnt from how you listen: songs played to the end
 /// count for their artist, songs skipped in the first seconds against it,
@@ -31,7 +33,9 @@ class Taste {
         (k, v) => _artists[k as String] = (v as num).toDouble(),
       );
       _disliked.addAll((j['d'] as List? ?? const []).cast<String>());
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('taste: saved state unreadable: $e');
+    }
   }
 
   /// What's learnt, for a backup file.
@@ -130,8 +134,3 @@ class Taste {
     ]..sort((a, b) => keys[b.key]!.compareTo(keys[a.key]!));
   }
 }
-
-/// Created in main() and overridden there.
-final tasteProvider = Provider<Taste>(
-  (ref) => throw UnimplementedError('tasteProvider is overridden in main()'),
-);

@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../models/track.dart';
-import 'music_source.dart';
+import 'package:segue_core/track.dart';
+import 'package:segue_sources/music_source.dart';
 
-/// All enabled sources, keyed by kind. Created in main() and overridden there,
+/// All enabled sources, keyed by kind. Created in bootstrap() and overridden there,
 /// because the player needs the same instances before the UI starts.
 final sourcesProvider = Provider<Map<SourceKind, MusicSource>>(
-  (ref) => throw UnimplementedError('sourcesProvider is overridden in main()'),
+  (ref) => throw UnimplementedError('sourcesProvider is overridden in bootstrap()'),
 );
 
 /// Results of one query across every source, filled in as sources answer.

@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../player/player_handler.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 /// Discord application id for "Listening to Segue". Created once at
 /// discord.com/developers/applications and passed at build time with

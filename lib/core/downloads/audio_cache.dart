@@ -4,14 +4,17 @@ import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../library/library_store.dart';
-import '../models/track.dart';
+
+import 'package:segue_core/track.dart';
+
 import '../player/chunked_source.dart';
 import '../player/player_handler.dart';
-import '../sources/music_source.dart';
+
+import 'package:segue_sources/music_source.dart';
+
 import 'download_manager.dart';
 
 /// Keeps the songs you've been listening to on the device, by itself:
@@ -79,7 +82,9 @@ class AudioCache {
           at: m['a'] as int,
         );
       });
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('audio cache: index unreadable: $e');
+    }
     bytes.value = out.values.fold(0, (n, e) => n + e.size);
     return out;
   }
@@ -288,9 +293,3 @@ class AudioCache {
     }
   }
 }
-
-/// Created in main() and overridden there.
-final audioCacheProvider = Provider<AudioCache>(
-  (ref) =>
-      throw UnimplementedError('audioCacheProvider is overridden in main()'),
-);

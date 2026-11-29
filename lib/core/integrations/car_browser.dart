@@ -1,17 +1,21 @@
 import 'package:audio_service/audio_service.dart';
 
-import '../catalog/wave.dart';
-import '../l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
+
 import '../library/library_store.dart';
-import '../models/track.dart';
+
+import 'package:segue_core/track.dart';
+
+import '../player/media_browser.dart';
 
 /// What Android Auto (and other media browsers: Wear, Assistant) shows:
 /// My wave, liked songs, playlists and recent plays. Picking a song plays
 /// its whole list from it; "play … on Segue" searches.
-class CarBrowser {
+class CarBrowser implements MediaBrowser {
   CarBrowser({
     required this.library,
     required this.playList,
+    required this.waveTitle,
     required this.startWave,
     required this.search,
   });
@@ -19,6 +23,9 @@ class CarBrowser {
   final LibraryStore library;
   final Future<void> Function(List<Track> list, int start, {String? context})
   playList;
+
+  /// My wave's name (before translation).
+  final String Function() waveTitle;
 
   /// Starts My wave with the saved wave settings.
   final Future<void> Function() startWave;
@@ -36,12 +43,13 @@ class CarBrowser {
   /// The last search's songs, so a pick plays them as a list.
   List<Track> _lastFound = const [];
 
+  @override
   Future<List<MediaItem>> children(String parent) async {
     if (parent == AudioService.browsableRootId) {
       return [
         MediaItem(
           id: _wave,
-          title: Wave.myWaveTitle.tr,
+          title: waveTitle().tr,
           playable: true,
           extras: const {'android.media.browse.CONTENT_STYLE_PLAYABLE_HINT': 2},
         ),
@@ -83,6 +91,7 @@ class CarBrowser {
   }
 
   /// Plays what was picked: the wave, or a song with the rest of its list.
+  @override
   Future<void> play(String mediaId) async {
     if (mediaId == _wave) return _startWave();
     final bar = mediaId.indexOf('|');
@@ -115,6 +124,7 @@ class CarBrowser {
   }
 
   /// Search from the car's search button.
+  @override
   Future<List<MediaItem>> find(String query) async {
     final q = query.trim();
     if (q.isEmpty) return const [];
@@ -129,6 +139,7 @@ class CarBrowser {
   }
 
   /// "Play … on Segue" by voice; nothing said means My wave.
+  @override
   Future<void> playSearch(String query) async {
     if (query.trim().isEmpty) return _startWave();
     final found = await find(query);

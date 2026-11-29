@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import '../models/track.dart';
+import 'package:segue_core/track.dart';
 import 'match_source.dart';
 import 'music_source.dart';
 

@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:segue/core/models/track.dart';
-import 'package:segue/core/sources/audius_source.dart';
+import 'package:segue_core/track.dart';
+import 'package:segue_sources/audius_source.dart';
 
 void main() {
   const song = Track(

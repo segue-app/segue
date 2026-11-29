@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/downloads/downloads.dart';
 import '../../core/library/library.dart';
-import '../../core/models/track.dart';
+import 'package:segue_core/track.dart';
 import '../../core/player/player.dart';
 import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
@@ -15,7 +15,7 @@ import 'motion.dart';
 import 'track_actions.dart';
 import 'track_tile.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 /// 2×2 collage of the first covers, or a gradient tile with an icon.
 class CoverCollage extends StatelessWidget {

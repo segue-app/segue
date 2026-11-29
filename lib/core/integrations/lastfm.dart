@@ -3,11 +3,12 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import '../library/library_store.dart';
-import '../models/track.dart';
+
+import 'package:segue_core/track.dart';
+
 import '../player/player_handler.dart';
 
 /// Last.fm scrobbling.
@@ -38,7 +39,9 @@ class LastFm {
       _secret = j['secret'] as String?;
       _session = j['session'] as String?;
       user.value = _session == null ? null : j['user'] as String?;
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('last.fm: saved session unreadable: $e');
+    }
   }
 
   /// Last.fm's request signature: md5 of the sorted "name value" pairs
@@ -161,8 +164,3 @@ class LastFm {
     });
   }
 }
-
-/// Created in main() and overridden there.
-final lastFmProvider = Provider<LastFm>(
-  (ref) => throw UnimplementedError('lastFmProvider is overridden in main()'),
-);

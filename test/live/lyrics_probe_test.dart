@@ -2,8 +2,8 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:segue/core/lyrics/lyrics.dart';
-import 'package:segue/core/models/track.dart';
+import 'package:segue/core/lyrics/lyrics_service.dart';
+import 'package:segue_core/track.dart';
 
 Track _m(
   String artist,

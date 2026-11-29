@@ -12,7 +12,7 @@ import '../app_visibility.dart';
 import '../library/library_store.dart';
 import '../player/player_handler.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 /// A Segue device seen on the local network right now.
 class NearbyDevice {

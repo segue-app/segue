@@ -21,6 +21,13 @@ version: 0.3.41+45
 environment:
   sdk: ^3.13.4
 
+# The app's lower layers, each its own package: they can't reach up into
+# the app (the compiler says so), only down into each other.
+workspace:
+  - packages/segue_core
+  - packages/segue_beats
+  - packages/segue_sources
+
 # Dependencies specify other packages that your package needs in order to work.
 # To automatically upgrade your package dependencies to the latest versions
 # consider running `flutter pub upgrade --major-versions`. Alternatively,
@@ -30,6 +37,13 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+
+  segue_core:
+    path: packages/segue_core
+  segue_beats:
+    path: packages/segue_beats
+  segue_sources:
+    path: packages/segue_sources
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -82,6 +96,7 @@ dev_dependencies:
   integration_test:
     sdk: flutter
   flutter_launcher_icons: ^0.14.4
+  fake_async: ^1.3.3
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec

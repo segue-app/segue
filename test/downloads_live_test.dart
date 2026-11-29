@@ -7,9 +7,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:segue/core/downloads/download_manager.dart';
 import 'package:segue/core/library/library_store.dart';
-import 'package:segue/core/sources/music_source.dart';
-import 'package:segue/core/sources/soundcloud_source.dart';
-import 'package:segue/core/sources/youtube_source.dart';
+import 'package:segue_sources/music_source.dart';
+import 'package:segue_sources/soundcloud_source.dart';
+import 'package:segue_sources/youtube_source.dart';
 
 /// First bytes of a real audio file: MP4 'ftyp', ID3 tag or an MPEG frame.
 String kindOf(List<int> b) {

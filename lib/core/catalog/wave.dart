@@ -2,17 +2,20 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../library/library_store.dart';
-import '../models/track.dart';
+
+import 'package:segue_core/track.dart';
+
 import '../player/player_handler.dart';
-import '../sources/youtube_source.dart';
+
+import 'package:segue_sources/youtube_source.dart';
+
 import 'deezer.dart';
 import 'taste.dart';
 import 'wave_settings.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 /// "Волна": endless radio built from Deezer's artist radios.
 ///
@@ -679,7 +682,7 @@ class Wave {
 
   /// Played in a wave lately: not offered again for a while.
   bool _seenLately(Track t) {
-    final at = library.kvGet('wave_seen', t.key);
+    final at = library.kvGet(Kv.waveSeen, t.key);
     return at is int &&
         DateTime.now().millisecondsSinceEpoch - at < _seenFor.inMilliseconds;
   }
@@ -849,7 +852,8 @@ class Wave {
     if (out.length < size) {
       for (final c in ranked) {
         if (out.length >= size) break;
-        if (_offered.contains(c.track.key) || _songs.contains(_songKey(c.track))) {
+        if (_offered.contains(c.track.key) ||
+            _songs.contains(_songKey(c.track))) {
           continue;
         }
         place(c.track);
@@ -902,12 +906,7 @@ class Wave {
   /// How a wave song was left: steers what comes next at once.
   void heard(Track t, Duration played, Duration? length, bool skipped) {
     if (!_active) return;
-    library.kvPut(
-      'wave_seen',
-      t.key,
-      DateTime.now().millisecondsSinceEpoch,
-      keep: 4000,
-    );
+    library.kvPut(Kv.waveSeen, t.key, DateTime.now().millisecondsSinceEpoch);
     final a = _artistKey(t);
     final seed = _fromSeed[t.key];
     final fraction = length == null || length.inMilliseconds <= 0
@@ -1008,8 +1007,3 @@ class Wave {
     player?.removeUpcomingWhere((x) => _offered.contains(x.key), keep: 1);
   }
 }
-
-/// Created in main() and overridden there.
-final waveProvider = Provider<Wave>(
-  (ref) => throw UnimplementedError('waveProvider is overridden in main()'),
-);

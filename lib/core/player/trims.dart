@@ -1,11 +1,10 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../library/library.dart';
-import '../library/library_store.dart';
-import '../models/track.dart';
+
+import 'package:segue_core/track.dart';
 
 /// Where a track should start and stop (skipping a long intro, a talky
 /// outro, a music video's skit…). Either end can be open.
@@ -39,7 +38,9 @@ class TrimStore {
       for (final e in j.entries) {
         _trims[e.key as String] = Trim.fromJson(e.value as Map);
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('trims: saved trims unreadable: $e');
+    }
   }
 
   static const _key = 'trims';
@@ -64,7 +65,3 @@ class TrimStore {
     version.value++;
   }
 }
-
-final trimStoreProvider = Provider<TrimStore>(
-  (ref) => TrimStore(ref.read(libraryProvider)),
-);

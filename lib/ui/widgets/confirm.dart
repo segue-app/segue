@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 /// Asks before something that can't be undone; true when confirmed.
 Future<bool> confirmDialog(

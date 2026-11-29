@@ -5,16 +5,16 @@ import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mqtt_client/mqtt_client.dart';
 import 'package:mqtt_client/mqtt_server_client.dart';
 import 'package:typed_data/typed_buffers.dart';
 
-import '../models/track.dart';
+import 'package:segue_core/track.dart';
+
 import '../player/player_handler.dart';
 import 'relay.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 import '../share/invite_link.dart';
 
@@ -388,8 +388,3 @@ class JamService {
     }
   }
 }
-
-/// Created in main() and overridden there.
-final jamProvider = Provider<JamService>(
-  (ref) => throw UnimplementedError('jamProvider is overridden in main()'),
-);

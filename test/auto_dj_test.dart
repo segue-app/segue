@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:segue/core/dj/auto_dj.dart';
-import 'package:segue/core/dj/beat_grid.dart';
-import 'package:segue/core/models/track.dart';
+import 'package:segue_beats/beat_grid.dart';
+import 'package:segue_core/track.dart';
 
 Track _t(String id) =>
     Track(id: id, source: SourceKind.youtube, title: id, artist: 'A');

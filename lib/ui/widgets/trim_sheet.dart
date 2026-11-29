@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/models/track.dart';
+import 'package:segue_core/track.dart';
 import '../../core/player/player.dart';
 import '../../core/player/trims.dart';
 import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
 import 'artwork.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 /// "Обрезать трек": pick where the track starts and stops. Saved on this
 /// device and applied every time it plays.

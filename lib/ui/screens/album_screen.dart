@@ -9,9 +9,10 @@ import '../widgets/artwork.dart';
 import '../widgets/collection.dart';
 import '../widgets/track_actions.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 import '../widgets/segue_loader.dart';
+import '../../core/catalog/catalog.dart';
 
 class AlbumScreen extends ConsumerWidget {
   const AlbumScreen({super.key, required this.albumId});

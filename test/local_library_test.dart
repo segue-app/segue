@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:segue/core/library/library_store.dart';
 import 'package:segue/core/local/local_library.dart';
-import 'package:segue/core/models/track.dart';
+import 'package:segue_core/track.dart';
 
 void main() {
   late Directory music, covers;

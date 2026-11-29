@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yt;
 
-import '../models/track.dart';
+import 'package:segue_core/track.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 class ImportedPlaylist {
   const ImportedPlaylist({
@@ -90,9 +90,8 @@ class PlaylistImporter {
   Future<ImportedPlaylist> _spotify(String link) async {
     // The phone app shares short links (spotify.link/…) that redirect.
     final url = link.contains('spotify.link') ? await _resolve(link) : link;
-    final m = RegExp(
-      r'(playlist|album|track)[/:]([a-zA-Z0-9]{22})',
-    ).firstMatch(url);
+    final m = RegExp(r'(playlist|album|track)[/:]([a-zA-Z0-9]{22})')
+        .firstMatch(url);
     if (m == null) {
       throw ImportException(
         'Не похоже на ссылку на песню, плейлист или альбом Spotify'.tr,
@@ -223,7 +222,10 @@ class PlaylistImporter {
     final t = list is List && list.isNotEmpty ? list.first as Map : null;
     if (t == null || t['title'] == null) {
       throw ImportException(
-        '{0}\n\n{1}'.trArgs(['Яндекс Музыка не отдала песню'.tr, yandexAbroad.tr]),
+        '{0}\n\n{1}'.trArgs([
+          'Яндекс Музыка не отдала песню'.tr,
+          yandexAbroad.tr,
+        ]),
       );
     }
     return _single(
@@ -524,8 +526,7 @@ class PlaylistImporter {
       service: 'SoundCloud',
       tracks: [
         for (final t in items)
-          if (t['title'] != null && t['policy'] == 'ALLOW')
-            _soundcloudTrack(t),
+          if (t['title'] != null && t['policy'] == 'ALLOW') _soundcloudTrack(t),
       ],
     );
   }

@@ -5,8 +5,8 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:segue/core/models/track.dart';
-import 'package:segue/core/sources/youtube_source.dart';
+import 'package:segue_core/track.dart';
+import 'package:segue_sources/youtube_source.dart';
 
 void main() {
   test('normal and high quality streams', () async {

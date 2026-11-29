@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import '../catalog/taste.dart';
 import '../integrations/updates.dart';
-import 'library_store.dart';
+import '../library/library_store.dart';
 
 /// Everything that's yours in one file: liked songs, playlists, history,
 /// the synced settings and what My wave has learnt. Restoring merges it

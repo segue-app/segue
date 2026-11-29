@@ -1,10 +1,12 @@
+import 'package:flutter/foundation.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import '../library/library_store.dart';
-import '../models/track.dart';
+
+import 'package:segue_core/track.dart';
+
 import 'player_handler.dart';
 
 /// Where listening stopped: the song, the moment in it and the queue, so
@@ -37,21 +39,27 @@ class ResumePoint {
       final queue = snap['queue'] as List;
       final index = snap['index'] as int;
       final from = (index - 50).clamp(0, queue.length);
-      snap['queue'] = queue.sublist(from, (index + 150).clamp(from, queue.length));
+      snap['queue'] = queue.sublist(
+        from,
+        (index + 150).clamp(from, queue.length),
+      );
       snap['index'] = index - from;
       snap['playing'] = true;
       snap['context'] = player.playContext.value;
       snap['wave'] = player.waveTitle.value;
       snap['at'] = DateTime.now().millisecondsSinceEpoch;
       library.setMeta(_key, jsonEncode(snap));
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('resume: not saved: $e');
+    }
   }
 
   /// The last saved point, if recent.
   ({Map<String, dynamic> snap, Track track, Duration position, String? wave})?
   load() {
     try {
-      final snap = jsonDecode(library.getMeta(_key) ?? '') as Map<String, dynamic>;
+      final snap =
+          jsonDecode(library.getMeta(_key) ?? '') as Map<String, dynamic>;
       final at = DateTime.fromMillisecondsSinceEpoch(snap['at'] as int? ?? 0);
       if (DateTime.now().difference(at) > _keepFor) return null;
       final queue = snap['queue'] as List;
@@ -78,8 +86,3 @@ class ResumePoint {
 
   void dispose() => _timer?.cancel();
 }
-
-/// Created in main() and overridden there.
-final resumeProvider = Provider<ResumePoint>(
-  (ref) => throw UnimplementedError('resumeProvider is overridden in main()'),
-);

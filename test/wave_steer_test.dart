@@ -3,8 +3,8 @@ import 'package:segue/core/catalog/deezer.dart';
 import 'package:segue/core/catalog/taste.dart';
 import 'package:segue/core/catalog/wave.dart';
 import 'package:segue/core/library/library_store.dart';
-import 'package:segue/core/models/track.dart';
-import 'package:segue/core/sources/youtube_source.dart';
+import 'package:segue_core/track.dart';
+import 'package:segue_sources/youtube_source.dart';
 
 Track yt(String id, String title, [String channel = 'Lyrics Channel']) =>
     Track(

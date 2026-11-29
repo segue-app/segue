@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/library/library.dart';
-import '../../core/models/track.dart';
+import 'package:segue_core/track.dart';
 import '../../core/library/search_history.dart';
 import '../widgets/collection.dart';
 import '../widgets/track_actions.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
-import '../../core/sync/shared_playlists.dart';
 import '../widgets/shared_playlist_sheet.dart';
+import '../../core/sync/sync.dart';
 
 class PlaylistScreen extends ConsumerWidget {
   const PlaylistScreen({super.key, required this.playlistId});

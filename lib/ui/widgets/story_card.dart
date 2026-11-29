@@ -10,17 +10,18 @@ import 'package:path_provider/path_provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
-import '../../core/lyrics/lyrics.dart';
-import '../../core/models/track.dart';
+import '../../core/lyrics/lyrics_service.dart';
+import 'package:segue_core/track.dart';
 import '../../core/player/player.dart';
 import '../../core/share/track_link.dart';
-import '../../core/sources/match_source.dart';
+import 'package:segue_sources/match_source.dart';
 import '../../core/sources/sources.dart';
 import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
 import 'artwork.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
+import '../../core/lyrics/lyrics.dart';
 
 /// "Карточка для сторис": a 1080 × 1920 picture of the song (cover, title,
 /// a line of its lyrics if you like, and a code that opens it) to post in

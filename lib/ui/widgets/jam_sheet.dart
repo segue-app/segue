@@ -8,11 +8,12 @@ import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
 import 'artwork.dart';
 import 'motion.dart';
-import '../../core/models/track.dart';
+import 'package:segue_core/track.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 import '../../core/share/invite_link.dart';
+import '../../core/sync/sync.dart';
 
 /// "Слушать вместе": start a session, join one, see who listens and what's
 /// next.

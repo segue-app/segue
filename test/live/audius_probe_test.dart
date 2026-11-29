@@ -4,7 +4,7 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:segue/core/sources/audius_source.dart';
+import 'package:segue_sources/audius_source.dart';
 
 void main() {
   test('search finds songs and the stream is a seekable MP3', () async {

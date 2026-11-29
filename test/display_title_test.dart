@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:segue/core/models/track.dart';
+import 'package:segue_core/track.dart';
 
 void main() {
   test('video titles are shown as song names', () {

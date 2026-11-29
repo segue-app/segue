@@ -1,11 +1,6 @@
 import 'dart:convert';
-import 'dart:ui';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
-
-import '../models/track.dart';
-import 'lyrics.dart';
 
 /// Line-by-line lyrics translation through Google Translate's free web
 /// endpoint (no key). Only the lyrics text is sent.
@@ -61,23 +56,3 @@ class LyricsTranslator {
     if (cur.isNotEmpty) yield cur;
   }
 }
-
-final lyricsTranslatorProvider = Provider((ref) => LyricsTranslator());
-
-/// Translation of a track's lyrics into the device language, one string per
-/// lyrics line; null when there is nothing to translate.
-final lyricsTranslationProvider = FutureProvider.family<List<String>?, Track>((
-  ref,
-  track,
-) async {
-  final lyrics = await ref.watch(lyricsProvider(track).future);
-  if (lyrics == null) return null;
-  final to = PlatformDispatcher.instance.locale.languageCode;
-  try {
-    return await ref.read(lyricsTranslatorProvider).translate([
-      for (final l in lyrics.lines) l.text,
-    ], to);
-  } catch (_) {
-    return null;
-  }
-});

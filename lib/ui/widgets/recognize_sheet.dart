@@ -4,7 +4,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/catalog/wave.dart';
 import '../../core/library/library.dart';
 import '../../core/player/player.dart';
 import '../../core/recognize/shazam.dart';
@@ -14,7 +13,9 @@ import 'artwork.dart';
 import 'segue_loader.dart';
 import 'track_actions.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
+import '../../core/catalog/catalog.dart';
+import '../../core/recognize/recognize.dart';
 
 /// "Что играет?": listens, names the song, offers to play it. Below,
 /// what was recognised before.

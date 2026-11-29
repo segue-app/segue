@@ -9,7 +9,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/diag/app_log.dart';
 import '../../core/diag/net_check.dart';
 import '../../core/integrations/updates.dart';
-import '../../core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 import '../../core/sources/sources.dart';
 import '../theme/theme.dart';
 

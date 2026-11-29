@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../app_visibility.dart';
 import '../library/library_store.dart';
@@ -9,7 +8,7 @@ import '../player/player_handler.dart';
 import 'relay.dart';
 import 'sync_service.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 /// One of this user's other devices, however we reach it.
 @immutable
@@ -309,8 +308,3 @@ class Connect {
     await relay.restart();
   }
 }
-
-/// Created in main() and overridden there.
-final connectProvider = Provider<Connect>(
-  (ref) => throw UnimplementedError('connectProvider is overridden in main()'),
-);

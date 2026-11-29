@@ -10,10 +10,11 @@ import 'package:macos_secure_bookmarks/macos_secure_bookmarks.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../library/library_store.dart';
-import '../models/track.dart';
-import '../sources/music_source.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/track.dart';
+import 'package:segue_sources/music_source.dart';
+
+import 'package:segue_core/l10n.dart';
 
 const audioExtensions = {
   'mp3',

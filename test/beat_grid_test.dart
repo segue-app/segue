@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:segue/core/dj/beat_grid.dart';
+import 'package:segue_beats/beat_grid.dart';
 
 /// A drum loop: a kick on every beat (stronger on the first of four), a
 /// hat between, some noise. [start] is where the first kick falls.

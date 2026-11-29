@@ -1,12 +1,16 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../catalog/deezer.dart';
-import '../models/track.dart';
-import 'library_store.dart';
+import 'package:segue_core/track.dart';
 
-/// Opened in main() and overridden there.
+import 'library_store.dart';
+import 'search_history.dart';
+
+export 'library_store.dart';
+
+/// Opened in bootstrap() and overridden there.
 final libraryProvider = Provider<LibraryStore>(
-  (ref) => throw UnimplementedError('libraryProvider is overridden in main()'),
+  (ref) =>
+      throw UnimplementedError('libraryProvider is overridden in bootstrap()'),
 );
 
 /// Ticks on the library writes of one area; providers below re-read
@@ -57,12 +61,10 @@ final likedTracksProvider = Provider<List<Track>>(
   (ref) => _read(ref, (s) => s.likedTracks()),
 );
 
-/// Albums added to the library, newest first.
-final savedAlbumsProvider = Provider<List<Album>>(
-  (ref) => _read(
-    ref,
-    (s) => [for (final j in s.saved('album')) ?Album.fromSaved(j)],
-  ),
+/// Things saved to the library of one [kind] ('album', …), newest first,
+/// as stored. What they are is up to the module that saved them.
+final savedProvider = Provider.family<List<Map<String, dynamic>>, String>(
+  (ref, kind) => _read(ref, (s) => s.saved(kind)),
 );
 
 final playlistsProvider = Provider<List<Playlist>>(
@@ -116,4 +118,8 @@ final smartTracksProvider = Provider.family<List<Track>, SmartList>(
     },
     _Area.plays,
   ),
+);
+
+final searchHistoryProvider = Provider<SearchHistory>(
+  (ref) => SearchHistory(ref.read(libraryProvider)),
 );

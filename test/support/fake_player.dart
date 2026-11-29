@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:segue/core/models/track.dart';
+import 'package:segue_core/track.dart';
 import 'package:segue/core/player/player_handler.dart';
 
 /// A player that records what it was told to do.

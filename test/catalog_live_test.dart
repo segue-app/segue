@@ -7,7 +7,7 @@ import 'package:segue/core/catalog/deezer.dart';
 import 'package:segue/core/catalog/wave.dart';
 import 'package:segue/core/catalog/wave_settings.dart';
 import 'package:segue/core/library/library_store.dart';
-import 'package:segue/core/models/track.dart';
+import 'package:segue_core/track.dart';
 
 void main() {
   final c = Catalog();

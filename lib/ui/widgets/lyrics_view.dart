@@ -5,18 +5,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/lyrics/lyrics.dart';
-import '../../core/lyrics/translate.dart';
-import '../../core/models/track.dart';
+import '../../core/lyrics/lyrics_service.dart';
+import 'package:segue_core/track.dart';
 import '../../core/player/player.dart';
 import '../../core/settings/settings.dart';
 import '../theme/theme.dart';
 import 'depth.dart';
 import 'slow_ticker.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 import 'segue_loader.dart';
+import '../../core/lyrics/lyrics.dart';
 
 /// Karaoke lyrics in the style of Spotify / Apple Music / Riff:
 /// the sung line fills with light word by word, the word being sung lifts

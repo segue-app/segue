@@ -10,7 +10,7 @@ import '../../core/library/library.dart';
 import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 /// "Перенести всю библиотеку": all likes and playlists from Yandex Music or
 /// Spotify at once.

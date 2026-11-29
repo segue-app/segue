@@ -3,11 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
-import '../../core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 import '../../core/library/library.dart';
 import '../../core/sync/shared_playlists.dart';
 import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
+import '../../core/sync/sync.dart';
 
 /// "Совместный плейлист": share this playlist with friends, or stop.
 Future<void> showSharedPlaylistSheet(BuildContext context, String playlistId) =>

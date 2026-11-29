@@ -4,13 +4,10 @@ import 'confirm.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/catalog/wave.dart';
 import '../../core/downloads/downloads.dart';
 import '../../core/library/library.dart';
-import '../../core/models/track.dart';
+import 'package:segue_core/track.dart';
 import '../../core/player/player.dart';
-import '../../core/player/trims.dart';
-import '../../core/sync/jam.dart';
 import '../theme/theme.dart';
 import '../app_nav.dart';
 import 'artwork.dart';
@@ -19,7 +16,7 @@ import 'match_sheet.dart';
 import 'trim_sheet.dart';
 import 'story_card.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 import 'dart:io';
 
@@ -27,8 +24,10 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/share/track_link.dart';
-import '../../core/sources/match_source.dart';
+import 'package:segue_sources/match_source.dart';
 import '../../core/sources/sources.dart';
+import '../../core/catalog/catalog.dart';
+import '../../core/sync/sync.dart';
 
 /// Heart that pops when toggled.
 class LikeButton extends ConsumerWidget {

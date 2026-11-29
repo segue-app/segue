@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:segue/core/library/library_store.dart';
-import 'package:segue/core/models/track.dart';
+import 'package:segue_core/track.dart';
 
 Track _t(String id, {String title = 'Song'}) => Track(
   id: id,
@@ -97,17 +97,17 @@ void main() {
     // As on an old install: the next open moves the blob into rows.
     s.debugExecute('DELETE FROM kv');
     s.debugMigrateBlobs();
-    expect(s.kvGet('loud', 'youtube:a'), -3.5);
+    expect(s.kvGet(Kv.loud, 'youtube:a'), -3.5);
     expect(s.getMeta('loudness'), isNull);
 
     for (var i = 0; i < 250; i++) {
-      s.kvPut('match', 'k$i', {'id': '$i'}, keep: 120);
+      s.kvPut(Kv.match, 'k$i', {'id': '$i'}, keep: 120);
     }
-    expect(s.kvGet('match', 'k249'), {'id': '249'});
+    expect(s.kvGet(Kv.match, 'k249'), {'id': '249'});
     // Trimmed every 100 writes to the newest 120.
-    expect(s.kvGet('match', 'k0'), isNull);
-    s.kvRemove('match', 'k249');
-    expect(s.kvGet('match', 'k249'), isNull);
+    expect(s.kvGet(Kv.match, 'k0'), isNull);
+    s.kvRemove(Kv.match, 'k249');
+    expect(s.kvGet(Kv.match, 'k249'), isNull);
   });
 
   test('change kinds tell plays from edits', () async {

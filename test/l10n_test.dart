@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:segue/core/l10n/en.dart';
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/en.dart';
+import 'package:segue_core/l10n.dart';
 
 void main() {
   test('every text marked for translation has an English one', () {
@@ -10,7 +10,12 @@ void main() {
     final plural = RegExp(r"L10n\.plural\([^,]+,\s*'((?:[^'\\\n]|\\.)*)'");
     final cyrillic = RegExp('[А-Яа-яЁё]');
     final missing = <String>{};
-    for (final f in Directory('lib').listSync(recursive: true)) {
+    final files = [
+      ...Directory('lib').listSync(recursive: true),
+      // The app's own packages carry translated texts too.
+      ...Directory('packages').listSync(recursive: true),
+    ];
+    for (final f in files) {
       if (f is! File || !f.path.endsWith('.dart')) continue;
       final src = f.readAsStringSync();
       for (final m in [...marked.allMatches(src), ...plural.allMatches(src)]) {

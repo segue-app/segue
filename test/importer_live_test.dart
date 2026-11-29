@@ -4,10 +4,10 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:segue/core/import/playlist_importer.dart';
-import 'package:segue/core/models/track.dart';
-import 'package:segue/core/sources/match_source.dart';
-import 'package:segue/core/sources/soundcloud_source.dart';
-import 'package:segue/core/sources/youtube_source.dart';
+import 'package:segue_core/track.dart';
+import 'package:segue_sources/match_source.dart';
+import 'package:segue_sources/soundcloud_source.dart';
+import 'package:segue_sources/youtube_source.dart';
 
 void main() {
   final importer = PlaylistImporter()

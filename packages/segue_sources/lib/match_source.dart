@@ -1,8 +1,8 @@
-import '../models/track.dart';
+import 'package:segue_core/track.dart';
 import 'music_source.dart';
 import 'youtube_source.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 /// A YouTube video considered for an imported song.
 typedef MatchCandidate = ({Track track, bool official});

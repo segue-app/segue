@@ -3,7 +3,7 @@
 library;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:segue/core/models/track.dart';
+import 'package:segue_core/track.dart';
 import 'package:segue/core/sync/jam.dart';
 
 import 'support/fake_player.dart';

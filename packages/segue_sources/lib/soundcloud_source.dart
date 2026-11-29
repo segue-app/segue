@@ -3,7 +3,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../models/track.dart';
+import 'package:segue_core/track.dart';
 import 'music_source.dart';
 
 /// SoundCloud search and streams through the public web API (api-v2).

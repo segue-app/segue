@@ -6,9 +6,9 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
-import 'package:segue/core/sources/music_source.dart';
-import 'package:segue/core/sources/soundcloud_source.dart';
-import 'package:segue/core/sources/youtube_source.dart';
+import 'package:segue_sources/music_source.dart';
+import 'package:segue_sources/soundcloud_source.dart';
+import 'package:segue_sources/youtube_source.dart';
 
 Future<void> _check(MusicSource source) async {
   final results = await source.search('daft punk get lucky', limit: 5);

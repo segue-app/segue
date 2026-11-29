@@ -5,10 +5,12 @@ import 'package:archive/archive.dart';
 import 'package:http/http.dart' as http;
 
 import '../library/library_store.dart';
-import '../models/track.dart';
+
+import 'package:segue_core/track.dart';
+
 import 'playlist_importer.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 /// A whole library from another service: liked songs and playlists.
 class ImportedLibrary {

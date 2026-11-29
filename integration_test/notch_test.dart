@@ -5,9 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:media_kit/media_kit.dart' hide Track;
 import 'package:segue/core/integrations/notch.dart';
-import 'package:segue/core/models/track.dart';
+import 'package:segue_core/track.dart';
 import 'package:segue/core/player/player_handler.dart';
-import 'package:segue/core/sources/youtube_source.dart';
+import 'package:segue_sources/youtube_source.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();

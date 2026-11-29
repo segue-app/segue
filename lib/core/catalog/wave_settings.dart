@@ -3,9 +3,8 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../library/library.dart';
-import '../library/library_store.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 /// "Настроить волну", as in Yandex Music: what you're doing, what kind of
 /// music, the mood and the language. Each is optional (null = any).

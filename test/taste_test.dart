@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:segue/core/catalog/taste.dart';
 import 'package:segue/core/library/library_store.dart';
-import 'package:segue/core/models/track.dart';
+import 'package:segue_core/track.dart';
 
 Track _t(String id, String artist) => Track(
   id: id,

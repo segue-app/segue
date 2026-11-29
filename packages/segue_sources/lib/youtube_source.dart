@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yt;
 
-import '../models/track.dart';
+import 'package:segue_core/track.dart';
 import 'music_source.dart';
 import 'yt_mirrors.dart';
 

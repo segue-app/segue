@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/library/library.dart';
-import '../../core/library/library_store.dart';
 import '../../core/player/player.dart';
 import '../theme/artwork_colors.dart';
 import 'motion.dart';

@@ -13,7 +13,7 @@ import '../theme/theme.dart';
 import 'library_import_sheet.dart';
 import 'track_actions.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 /// Paste a playlist link from Spotify, Yandex Music, Apple Music, Deezer,
 /// YouTube or SoundCloud; creates a Segue playlist and returns its id (null if cancelled).

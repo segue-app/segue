@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../models/track.dart';
+import 'package:segue_core/track.dart';
+
 import 'library.dart';
-import 'library_store.dart';
 
 /// What a history entry opens.
 enum HistoryKind { track, artist, album, mix, playlist }
@@ -78,13 +78,17 @@ class SearchHistory {
         for (final e in j)
           if (e is Map) ?HistoryItem.fromJson(e.cast<String, dynamic>()),
       ];
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('search history: items unreadable: $e');
+    }
     try {
       queries.value = [
         for (final q in jsonDecode(_store.getMeta(_queriesKey) ?? '[]') as List)
           '$q',
       ];
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('search history: queries unreadable: $e');
+    }
   }
 
   final LibraryStore _store;
@@ -135,10 +139,6 @@ class SearchHistory {
     jsonEncode([for (final e in items.value) e.toJson()]),
   );
 }
-
-final searchHistoryProvider = Provider<SearchHistory>(
-  (ref) => SearchHistory(ref.read(libraryProvider)),
-);
 
 /// Remembers [item] after this frame (screens call it while building).
 void rememberOpened(WidgetRef ref, HistoryItem item) {

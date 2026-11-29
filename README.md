@@ -301,13 +301,41 @@ Android Auto's settings on the phone, tap **Version** 10 times, then
 | **Lights** | The beat grid is known ahead, so the lights are sent a little early and land with the beat: WLED over its UDP realtime protocol, Govee over LAN, OpenRGB over its SDK. 30 small packets a second, only while music plays |
 | **Performance** | Decorative motion runs on one shared 30 fps beat and stops when paused or out of sight; the full player hides the screens behind it; big blurs are drawn once per song on a small copy; covers are cached on disk and fetched at the size shown; each library list refreshes only on its own kind of change |
 
+### Code layout
+
+A modular monolith: one app, split into modules with fixed boundaries.
+There's no server, so no microservices; each part can still be changed and
+tested on its own.
+
 ```
+packages/                 the lowest layers, separate packages: they can't import the app
+  segue_core/             the Track model and translations
+  segue_sources/          YouTube, SoundCloud, Audius, matching imported songs, stand-ins
+  segue_beats/            beat grids and loudness, analysed on the device
 lib/
-  core/      sources, player, library, sync, catalog, lyrics, recognize, dj, lights, integrations
-  ui/        screens, widgets, theme
-test/                unit tests
-integration_test/    real playback (muted) and screenshot runs on a desktop
+  main.dart               starts the app, nothing else
+  app/                    the composition root: every service is made and wired here
+    bootstrap.dart        step by step: sources, storage, matching, listening, network, DJ
+    background_jobs.dart  work after launch (sync, covers, discoveries), each failing on its own
+  core/                   one folder per module
+    library/              SQLite store, split by area: likes, playlists, history, files
+    player/               the audio engine, split by concern: queue, loading, gapless, mix,
+                          DJ deck, volume, handoff, remote; plus sleep timer, gain, remote clock
+    catalog/ sync/ lyrics/ recognize/ dj/ lights/ downloads/ integrations/ …
+  ui/                     screens (each split into parts), widgets, theme
+test/                     unit tests, including the architecture test
+integration_test/         real playback (muted) and screenshot runs on a desktop
 ```
+
+Rules the tests hold:
+
+- **Modules depend downwards only.** `test/architecture_test.dart` lists what
+  each module may import; a new arrow or a cycle fails the build.
+- **Services are plain classes.** Riverpod lives only in each module's facade
+  (`core/<module>/<module>.dart`) and a few UI-state notifiers; services are
+  created once in `bootstrap()` and reach each other only through it.
+- **Small keyed stores are typed.** Every namespace and its size limit is one
+  entry of the `Kv` enum, not a string at the call site.
 
 ## Build from source
 
@@ -371,6 +399,9 @@ flutter test --tags live                    # talks to the real services
 flutter test integration_test/playback_test.dart -d macos   # real playback, muted
 ```
 
+`integration_test/` also covers the DJ screen, lights, beat analysis and a
+handoff from a "phone" to the Mac's real player (`connect_test.dart`).
+
 ## Support Segue
 
 Segue is free, with no ads and no subscriptions. If you like it, you can
@@ -382,7 +413,9 @@ anywhere). A ⭐ on GitHub helps too: it lets others find the app.
 
 Issues and pull requests are welcome. Before opening a pull request, please
 run `flutter analyze` and `flutter test --exclude-tags live`; both must be
-clean. For a bug, say which platform and version you're on and what you did
+clean. The architecture test is part of that: if a new import breaks a module
+boundary, change the code or, if the arrow is right, add it to
+`test/architecture_test.dart` on purpose. For a bug, say which platform and version you're on and what you did
 right before it happened.
 
 ## Disclaimer

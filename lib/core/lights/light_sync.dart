@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../player/player_handler.dart';
 import 'light_devices.dart';
@@ -58,7 +57,9 @@ class LightSync {
           ?LightDevice.fromJson((d as Map).cast<String, dynamic>()),
       ];
       if (j['on'] == true) setEnabled(true);
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('lights: saved setup unreadable: $e');
+    }
   }
 
   void _persist() => save?.call(
@@ -183,6 +184,3 @@ class LightSync {
     }
   }
 }
-
-/// Set in main(); null in tests and tools.
-final lightSyncProvider = Provider<LightSync?>((ref) => null);

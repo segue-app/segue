@@ -4,13 +4,12 @@ import 'dart:io';
 import 'package:archive/archive_io.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import 'updates.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 /// What [Updater] is doing.
 enum UpdateStage { idle, downloading, installing, done, failed }
@@ -246,5 +245,3 @@ class Updater {
     stage.value = UpdateStage.done;
   }
 }
-
-final updaterProvider = Provider<Updater>((ref) => Updater());

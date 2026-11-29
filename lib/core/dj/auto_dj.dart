@@ -2,14 +2,16 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../downloads/audio_cache.dart';
-import '../l10n/l10n.dart';
-import '../models/track.dart';
+
+import 'package:segue_core/l10n.dart';
+import 'package:segue_core/track.dart';
+
 import '../player/player_handler.dart';
-import 'beat_grid.dart';
-import 'beat_service.dart';
+
+import 'package:segue_beats/beat_grid.dart';
+import 'package:segue_beats/beat_service.dart';
 
 /// Leave it playing: it mixes the whole queue by itself, in an order that
 /// flows (neighbouring tempos, energy rising to a peak and settling), and
@@ -170,6 +172,3 @@ class AutoDj {
     return o;
   }
 }
-
-/// Set in main(); null where there's no player (tests, tools).
-final autoDjProvider = Provider<AutoDj?>((ref) => null);

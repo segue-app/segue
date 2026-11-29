@@ -6,9 +6,9 @@ import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
 import 'artwork.dart';
 import 'jam_sheet.dart';
-import '../../core/models/track.dart';
+import 'package:segue_core/track.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 /// The play queue: drag to reorder, swipe to remove, tap to jump.
 Future<void> showQueueSheet(BuildContext context) => showModalBottomSheet<void>(

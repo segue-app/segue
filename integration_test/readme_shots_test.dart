@@ -23,27 +23,28 @@ import 'package:segue/core/import/import.dart';
 import 'package:segue/core/import/playlist_importer.dart';
 import 'package:segue/core/integrations/lastfm.dart';
 import 'package:segue/core/library/library.dart';
-import 'package:segue/core/library/library_store.dart';
 import 'package:segue/core/local/local_library.dart';
-import 'package:segue/core/models/track.dart';
+import 'package:segue_core/track.dart';
 import 'package:segue/core/player/player.dart';
-import 'package:segue/core/player/player_handler.dart';
 import 'package:segue/core/settings/settings.dart';
-import 'package:segue/core/sources/match_source.dart';
-import 'package:segue/core/sources/music_source.dart';
-import 'package:segue/core/sources/soundcloud_source.dart';
+import 'package:segue_sources/match_source.dart';
+import 'package:segue_sources/music_source.dart';
+import 'package:segue_sources/soundcloud_source.dart';
 import 'package:segue/core/sources/sources.dart';
-import 'package:segue/core/sources/youtube_source.dart';
+import 'package:segue_sources/youtube_source.dart';
 import 'package:segue/core/sync/connect.dart';
 import 'package:segue/core/sync/jam.dart';
 import 'package:segue/core/sync/relay.dart';
 import 'package:segue/core/sync/sync.dart';
 import 'package:segue/core/sync/sync_service.dart';
-import 'package:segue/core/lyrics/lyrics.dart';
+import 'package:segue/core/lyrics/lyrics_service.dart';
 import 'package:segue/ui/screens/now_playing_screen.dart';
 import 'package:segue/main.dart';
 import 'package:segue/ui/widgets/motion.dart';
 import 'package:segue/core/sync/shared_playlists.dart';
+import 'package:segue/core/catalog/catalog.dart';
+import 'package:segue/core/integrations/integrations.dart';
+import 'package:segue/core/lyrics/lyrics.dart';
 
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -82,7 +83,7 @@ void main() {
     final youtube = YouTubeSource();
     final match = MatchSource(youtube);
     match.recall = (key) {
-      final j = library.kvGet('match', key);
+      final j = library.kvGet(Kv.match, key);
       return j is Map ? Track.fromJson(j.cast<String, dynamic>()) : null;
     };
     final Map<SourceKind, MusicSource> sources = {

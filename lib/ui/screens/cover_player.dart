@@ -5,8 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/library/library.dart';
-import '../../core/lyrics/lyrics.dart';
-import '../../core/models/track.dart';
+import 'package:segue_core/track.dart';
 import '../../core/player/player.dart';
 import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
@@ -20,6 +19,7 @@ import '../widgets/queue_sheet.dart';
 import '../widgets/track_actions.dart';
 import '../widgets/wavy_progress.dart';
 import 'devices_screen.dart';
+import '../../core/lyrics/lyrics.dart';
 
 /// The full player with the cover filling the top of the screen and
 /// melting into its own colour; everything else sits on that colour

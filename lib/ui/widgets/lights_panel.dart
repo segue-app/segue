@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 import '../../core/lights/light_devices.dart';
 import '../../core/lights/light_sync.dart';
 import '../theme/theme.dart';
+import '../../core/lights/lights.dart';
 
 /// Settings: lights in time with the music.
 class LightsPanel extends ConsumerWidget {

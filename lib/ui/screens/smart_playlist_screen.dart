@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 import '../../core/library/library.dart';
 import '../widgets/collection.dart';
 import '../widgets/track_actions.dart';

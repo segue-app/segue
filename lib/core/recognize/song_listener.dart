@@ -7,15 +7,13 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:record/record.dart';
 
 import '../library/library.dart';
-import '../library/library_store.dart';
 import 'shazam.dart';
 import 'shazam_signature.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 /// Why listening stopped without a song.
 class ListenException implements Exception {
@@ -296,8 +294,9 @@ class SongListener {
 
   /// macOS: starts Segue anew (screen & system audio access only reaches
   /// a fresh process).
-  static Future<void> relaunch() =>
-      _sysMethods.invokeMethod<String>('relaunch').catchError((Object _) => null);
+  static Future<void> relaunch() => _sysMethods
+      .invokeMethod<String>('relaunch')
+      .catchError((Object _) => null);
 
   /// Stops listening early (the sheet was closed).
   Future<void> cancel() async {
@@ -370,7 +369,3 @@ class SongListener {
     _library.setMeta(_key, jsonEncode(list.take(100).toList()));
   }
 }
-
-final songListenerProvider = Provider<SongListener>(
-  (ref) => SongListener(ref.watch(libraryProvider)),
-);

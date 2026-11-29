@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/models/track.dart';
-import '../../core/downloads/audio_cache.dart';
+import 'package:segue_core/track.dart';
 import '../../core/downloads/downloads.dart';
 import '../../core/player/player.dart';
-import '../../core/sources/match_source.dart';
+import 'package:segue_sources/match_source.dart';
 import '../../core/sources/sources.dart';
 import '../theme/theme.dart';
 import 'artwork.dart';
 
-import 'package:segue/core/l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
 
 import 'segue_loader.dart';
 

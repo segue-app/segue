@@ -5,14 +5,16 @@ import 'dart:math';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mqtt_client/mqtt_client.dart';
 import 'package:mqtt_client/mqtt_server_client.dart';
 import 'package:typed_data/typed_buffers.dart';
 
-import '../l10n/l10n.dart';
+import 'package:segue_core/l10n.dart';
+
 import '../library/library_store.dart';
-import '../models/track.dart';
+
+import 'package:segue_core/track.dart';
+
 import 'relay.dart';
 import '../share/invite_link.dart';
 
@@ -64,7 +66,9 @@ class SharedPlaylists {
         _sig[id] = m['sig'] as String? ?? '';
       });
       codes.value = c;
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('shared playlists: saved codes unreadable: $e');
+    }
   }
 
   void _save() {
@@ -324,19 +328,3 @@ class SharedPlaylists {
     _clients.clear();
   }
 }
-
-/// Which playlists are shared (rebuilds when that changes).
-final sharedCodesProvider = Provider<Map<String, String>>((ref) {
-  final s = ref.watch(sharedPlaylistsProvider);
-  void changed() => ref.invalidateSelf();
-  s.codes.addListener(changed);
-  ref.onDispose(() => s.codes.removeListener(changed));
-  return s.codes.value;
-});
-
-/// Created in main() and overridden there.
-final sharedPlaylistsProvider = Provider<SharedPlaylists>(
-  (ref) => throw UnimplementedError(
-    'sharedPlaylistsProvider is overridden in main()',
-  ),
-);
