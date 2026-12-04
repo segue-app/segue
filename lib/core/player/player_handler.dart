@@ -203,6 +203,12 @@ class SegueAudioHandler extends BaseAudioHandler
   /// The [_loadToken] whose track is actually open in the player.
   int _openedToken = 0;
 
+  /// Android sound output chosen after OpenSL ES failed (null: default).
+  String? _ao;
+
+  /// Remembers [useAudioOutput]'s choice for the next launch.
+  void Function(String ao)? onAudioOutputChanged;
+
   /// The next track is on its way (the old one is already stopped).
   bool get _switching => _openedToken != _loadToken;
 

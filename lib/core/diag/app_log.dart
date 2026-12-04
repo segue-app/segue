@@ -18,6 +18,10 @@ class AppLog {
       m.startsWith('beat') ||
       m.startsWith('load ') ||
       m.startsWith('play ') ||
+      m.startsWith('play:') ||
+      m.startsWith('play stalled') ||
+      m.startsWith('mpv ') ||
+      m.startsWith('audio output') ||
       m.startsWith('listen');
 
   static Future<void> start() async {

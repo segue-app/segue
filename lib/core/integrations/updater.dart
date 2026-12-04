@@ -91,7 +91,7 @@ class Updater {
       }
       stage.value = UpdateStage.downloading;
       message.value = 'Скачиваем {0}…'.trArgs([u.version]);
-      final file = await _download(url, name!);
+      final file = await _download(url, name!, u.version);
       stage.value = UpdateStage.installing;
       if (Platform.isAndroid) {
         await _android(file);
@@ -113,12 +113,30 @@ class Updater {
     stage.value = UpdateStage.failed;
   }
 
-  Future<File> _download(String url, String name) async {
+  /// The release file, downloaded once per version: closing Android's
+  /// install window by a stray tap no longer means downloading it again.
+  /// Written aside and renamed when whole, so a file under the final name
+  /// is complete.
+  Future<File> _download(String url, String name, String version) async {
     final base = Platform.isMacOS
         ? (await getDownloadsDirectory())!
         : Directory('${(await getTemporaryDirectory()).path}/updates');
     await base.create(recursive: true);
-    final file = File('${base.path}/$name');
+    final file = File(
+      Platform.isMacOS ? '${base.path}/$name' : '${base.path}/$version-$name',
+    );
+    if (!Platform.isMacOS) {
+      if (file.existsSync() && file.lengthSync() > 0) return file;
+      // Files of older versions aren't needed any more.
+      for (final e in base.listSync()) {
+        if (e is File && e.path != file.path) {
+          try {
+            e.deleteSync();
+          } catch (_) {}
+        }
+      }
+    }
+    final part = File('${file.path}.part');
     final res = await _http
         .send(http.Request('GET', Uri.parse(url)))
         .timeout(const Duration(seconds: 30));
@@ -126,7 +144,7 @@ class Updater {
     final total = res.contentLength;
     var got = 0;
     progress.value = total == null ? null : 0;
-    final sink = file.openWrite();
+    final sink = part.openWrite();
     try {
       await for (final chunk in res.stream.timeout(
         const Duration(seconds: 60),
@@ -145,7 +163,8 @@ class Updater {
     if (total != null && got != total) {
       throw StateError('файл скачался не до конца'.tr);
     }
-    return file;
+    if (file.existsSync()) file.deleteSync();
+    return part.renameSync(file.path);
   }
 
   Future<void> _android(File apk) async {
@@ -160,7 +179,8 @@ class Updater {
       stage.value = UpdateStage.idle;
       return;
     }
-    message.value = 'Подтверди установку'.tr;
+    message.value = 'Подтверди установку. Если окно закрылось — нажми «Обновить» ещё раз, скачивать заново не придётся'
+        .tr;
     stage.value = UpdateStage.done;
   }
 

@@ -53,7 +53,7 @@ const en = <String, String>{
   'файл скачался не до конца': 'the file didn\'t download completely',
   'Разреши Segue устанавливать приложения и нажми «Обновить» ещё раз':
       'Allow Segue to install apps, then tap “Update” again',
-  'Подтверди установку': 'Confirm the installation',
+  'Подтверди установку. Если окно закрылось — нажми «Обновить» ещё раз, скачивать заново не придётся': 'Confirm the install. If the window closed, tap Update again: it won\'t download again',
   'Новая версия в «Загрузках»: перетащи Segue в «Программы» с заменой и открой заново': 'The new version is in Downloads: drag Segue to Applications, replace the old one and open it again',
   'Новый плейлист': 'New playlist',
   'Папка с музыкой': 'Music folder',

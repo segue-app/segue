@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 /// This build's version; keep in step with pubspec.yaml.
-const appVersion = '0.3.43';
+const appVersion = '0.3.44';
 
 /// GitHub repository releases are published in.
 const appRepo = 'segue-app/segue';

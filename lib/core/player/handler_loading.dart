@@ -102,6 +102,7 @@ extension HandlerLoading on SegueAudioHandler {
         if (_out == null) _playingCtl.add(hold || _player.state.playing);
       }
       debugPrint('load ${track.title}: opened in ${sw.elapsedMilliseconds} ms');
+      if (!hold) unawaited(_watchStart(token, track));
       onTrackStarted?.call(track);
       _changed();
       _prefetchNext();

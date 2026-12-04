@@ -175,6 +175,49 @@ extension HandlerStreams on SegueAudioHandler {
     if (native is NativePlayer) await native.setProperty(name, value);
   }
 
+  /// Android: how mpv puts out sound. media_kit uses OpenSL ES only, and
+  /// some phones (Honor, issue #2) open songs through it without a sound
+  /// or a moving clock; AudioTrack is what mpv-android itself uses.
+  Future<void> useAudioOutput(String ao) async {
+    if (!Platform.isAndroid) return;
+    _ao = ao;
+    try {
+      await _mpv('ao', ao);
+    } catch (e) {
+      debugPrint('audio output $ao: $e');
+    }
+  }
+
+  /// A song that should be playing but whose clock stands still while its
+  /// data is there: the sound output doesn't work. Logged everywhere; on
+  /// Android the other output is tried and kept.
+  Future<void> _watchStart(int token, Track track) async {
+    await Future<void>.delayed(const Duration(seconds: 3));
+    final before = _player.state.position;
+    await Future<void>.delayed(const Duration(seconds: 4));
+    final s = _player.state;
+    if (token != _loadToken || _out != null || !s.playing || s.buffering) {
+      return;
+    }
+    if (s.position - before > const Duration(milliseconds: 300)) return;
+    String ao = '?';
+    final native = _player.platform;
+    if (native is NativePlayer) {
+      ao = await native.getProperty('current-ao').catchError((Object _) => '?');
+    }
+    debugPrint(
+      'play stalled: ${track.title} at ${s.position.inMilliseconds} ms, '
+      'buffer ${s.buffer.inMilliseconds} ms, ao "$ao"',
+    );
+    if (!Platform.isAndroid || _ao == 'audiotrack') return;
+    await useAudioOutput('audiotrack');
+    onAudioOutputChanged?.call('audiotrack');
+    debugPrint('play: audio output switched to audiotrack');
+    final uri = _currentUri;
+    if (uri == null || token != _loadToken) return;
+    await _player.open(Media(uri, start: s.position), play: true);
+  }
+
   /// In-memory cache only: the macOS sandbox refuses mpv's disk cache.
   Future<void> _configureMpv() async {
     try {

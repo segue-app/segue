@@ -91,6 +91,9 @@ Future<List<Override>> bootstrap() async {
 
   // Player preferences.
   handler.setVolume(double.tryParse(library.getMeta('volume') ?? '') ?? 1);
+  final ao = library.getMeta('android_ao');
+  if (ao != null) unawaited(handler.useAudioOutput(ao));
+  handler.onAudioOutputChanged = (ao) => library.setMeta('android_ao', ao);
   HomeWidgets(handler).attach();
   DiscordPresence().attach(handler);
   WindowsMedia().attach(handler);
