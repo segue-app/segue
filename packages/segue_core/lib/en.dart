@@ -190,6 +190,8 @@ const en = <String, String>{
   '{0} · {1} МБ · играют без интернета': '{0} · {1} MB · play without internet',
   'Скачай трек через ••• → «Скачать», и он будет играть без интернета': 'Download a track with ••• → “Download” and it will play without internet',
   'Добавить папку': 'Add a folder',
+  'Нет доступа к музыке: разрешите его Segue в настройках телефона':
+      'No access to music: allow it for Segue in the phone settings',
   'Читаю теги и обложки… {0}%': 'Reading tags and covers… {0}%',
   'MP3, FLAC, M4A, OGG, WAV с твоего устройства':
       'MP3, FLAC, M4A, OGG, WAV from your device',
@@ -690,10 +692,8 @@ const en = <String, String>{
   'Нет доступа к микрофону. Разреши его Segue в настройках системы':
       'No access to the microphone. Allow it for Segue in the system settings',
   'Микрофон не отвечает': 'The microphone isn\'t responding',
-  'Микрофон ничего не слышит. Сделай музыку громче или поднеси устройство ближе':
-      'The microphone hears nothing. Turn the music up or bring the device closer',
-  'Сейчас ничего не играет. Музыку из самого Segue узнавать не нужно: включи песню в другой программе или во вкладке браузера':
-      'Nothing is playing right now. Segue\'s own music needs no recognising: play the song in another app or a browser tab',
+  'Микрофон ничего не слышит. Сделай музыку громче или поднеси устройство ближе': 'The microphone hears nothing. Turn the music up or bring the device closer',
+  'Сейчас ничего не играет. Музыку из самого Segue узнавать не нужно: включи песню в другой программе или во вкладке браузера': 'Nothing is playing right now. Segue\'s own music needs no recognising: play the song in another app or a browser tab',
   'Нет связи с Shazam': 'Can\'t reach Shazam',
   'Shazam просит подождать. Попробуй через минуту':
       'Shazam asks to wait. Try again in a minute',
@@ -711,19 +711,26 @@ const en = <String, String>{
   'Звук устройства недоступен': 'The device sound isn\'t available',
   'Звук устройства недоступен: {0}': 'The device sound isn\'t available: {0}',
   'Разреши Segue «Запись экрана и системного звука»: Системные настройки → Конфиденциальность и безопасность. Потом перезапусти Segue': 'Allow Segue “Screen & System Audio Recording”: System Settings → Privacy & Security. Then restart Segue',
-  'Не похоже на ссылку на песню, плейлист или альбом Spotify': 'This doesn\'t look like a Spotify song, playlist or album link',
+  'Не похоже на ссылку на песню, плейлист или альбом Spotify':
+      'This doesn\'t look like a Spotify song, playlist or album link',
   'Spotify не отдал песню': 'Spotify didn\'t return the song',
   'Играет «{0}» — {1}': 'Playing “{0}” by {1}',
-  'Не похоже на ссылку на песню, плейлист или альбом Яндекс Музыки': 'This doesn\'t look like a Yandex Music song, playlist or album link',
+  'Не похоже на ссылку на песню, плейлист или альбом Яндекс Музыки':
+      'This doesn\'t look like a Yandex Music song, playlist or album link',
   'Яндекс Музыка не отдала песню': 'Yandex Music didn\'t return the song',
-  'Не похоже на ссылку на песню, плейлист или альбом Apple Music': 'This doesn\'t look like an Apple Music song, playlist or album link',
+  'Не похоже на ссылку на песню, плейлист или альбом Apple Music':
+      'This doesn\'t look like an Apple Music song, playlist or album link',
   'Apple Music не отдал песню': 'Apple Music didn\'t return the song',
-  'Не похоже на ссылку на песню, плейлист или альбом Deezer': 'This doesn\'t look like a Deezer song, playlist or album link',
+  'Не похоже на ссылку на песню, плейлист или альбом Deezer':
+      'This doesn\'t look like a Deezer song, playlist or album link',
   'Песня не найдена. Проверь ссылку': 'Song not found. Check the link',
-  'Не похоже на ссылку на видео или плейлист YouTube': 'This doesn\'t look like a YouTube video or playlist link',
+  'Не похоже на ссылку на видео или плейлист YouTube':
+      'This doesn\'t look like a YouTube video or playlist link',
   'Эта песня SoundCloud недоступна': 'This SoundCloud song isn\'t available',
-  'Это не песня и не плейлист SoundCloud': 'This isn\'t a SoundCloud song or playlist',
-  'Вставь ссылку на песню, публичный плейлист или альбом.': 'Paste a link to a song, a public playlist or an album.',
+  'Это не песня и не плейлист SoundCloud':
+      'This isn\'t a SoundCloud song or playlist',
+  'Вставь ссылку на песню, публичный плейлист или альбом.':
+      'Paste a link to a song, a public playlist or an album.',
   'Включи Segue в «Запись экрана и системного звука» и перезапусти его. Если он там уже включён, удали его кнопкой «−» и разреши заново': 'Turn Segue on in “Screen & System Audio Recording” and restart it. If it is already on there, remove it with “−” and allow it again',
   'Открыть настройки': 'Open Settings',
   'Перезапустить Segue': 'Restart Segue',
@@ -732,5 +739,6 @@ const en = <String, String>{
   'Новинки твоих исполнителей': 'New from your artists',
   'Твои исполнители': 'Your artists',
   'Открытия недели': 'Discoveries of the week',
-  'Новые для тебя исполнители, похожие на твоих': 'Artists new to you, like the ones you play',
+  'Новые для тебя исполнители, похожие на твоих':
+      'Artists new to you, like the ones you play',
 };

@@ -80,7 +80,7 @@ extension HandlerLoading on SegueAudioHandler {
       }
       await _setTempo(mixing ? _mixTempo : 1);
       debugPrint('load ${track.title}: ready in ${sw.elapsedMilliseconds} ms');
-      if (info.duration != null) {
+      if (info.duration != null && info.duration! > Duration.zero) {
         mediaItem.add(_toMediaItem(track).copyWith(duration: info.duration));
       }
       _onCopy = false;

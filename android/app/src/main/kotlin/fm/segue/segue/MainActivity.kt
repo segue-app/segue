@@ -1,7 +1,9 @@
 package fm.segue.segue
 
 import android.app.Activity
+import android.Manifest
 import android.app.SearchManager
+import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
 import android.content.Intent
 import android.net.Uri
@@ -92,6 +94,43 @@ class MainActivity : AudioServiceActivity() {
             }
     }
 
+    // "Мои файлы": reading music folders needs the audio permission.
+    private var pendingAudio: MethodChannel.Result? = null
+    private val audioRequest = 0x5E7
+
+    private val audioPermission =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.READ_MEDIA_AUDIO
+        } else {
+            Manifest.permission.READ_EXTERNAL_STORAGE
+        }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != audioRequest) return
+        pendingAudio?.success(
+            grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED,
+        )
+        pendingAudio = null
+    }
+
+    private fun filesChannel(engine: FlutterEngine) {
+        MethodChannel(engine.dartExecutor.binaryMessenger, "fm.segue/files")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "audioAccess") return@setMethodCallHandler result.notImplemented()
+                if (checkSelfPermission(audioPermission) == PackageManager.PERMISSION_GRANTED) {
+                    return@setMethodCallHandler result.success(true)
+                }
+                pendingAudio?.success(false)
+                pendingAudio = result
+                requestPermissions(arrayOf(audioPermission), audioRequest)
+            }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         if (savedInstanceState == null) pendingVoice = voiceQuery(intent)
         super.onCreate(savedInstanceState)
@@ -107,6 +146,7 @@ class MainActivity : AudioServiceActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         listenChannels(flutterEngine)
+        filesChannel(flutterEngine)
         voice = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "fm.segue/voice")
             .apply {
                 setMethodCallHandler { call, result ->

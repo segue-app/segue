@@ -93,7 +93,21 @@ class _LocalFiles extends ConsumerWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 FilledButton.tonalIcon(
-                  onPressed: () => local.addFolder(),
+                  onPressed: () async {
+                    final messenger = ScaffoldMessenger.maybeOf(context);
+                    if (!await local.audioAccess()) {
+                      messenger?.showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Нет доступа к музыке: разрешите его Segue в настройках телефона'
+                                .tr,
+                          ),
+                        ),
+                      );
+                      return;
+                    }
+                    await local.addFolder();
+                  },
                   icon: const Icon(Icons.create_new_folder_rounded),
                   label: Text('Добавить папку'.tr),
                 ),

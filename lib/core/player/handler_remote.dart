@@ -132,9 +132,46 @@ extension HandlerRemote on SegueAudioHandler {
         // A Windows cover file (C:\…) isn't a web address.
         : RegExp(r'^[A-Za-z]:\\').hasMatch(t.artworkUrl!)
         ? Uri.file(t.artworkUrl!, windows: true)
-        // Older YouTube videos have no hq720 thumbnail, and the system's
-        // player (lock screen, Control Center) can't fall back by itself:
-        // mqdefault exists for every video, 16:9 without bars too.
-        : Uri.parse(t.artworkUrl!.replaceFirst('/hq720.jpg', '/mqdefault.jpg')),
+        // Older YouTube videos have no hq720 thumbnail; the system's player
+        // (lock screen, Control Center) can't fall back by itself, so
+        // _checkArtwork swaps in one that exists. Not here: the app's own
+        // player shows this address big, and the small one is 320×180.
+        : Uri.parse(t.artworkUrl!),
   );
+
+  /// Whether a YouTube video has the 1280×720 thumbnail, asked once per
+  /// video; if not, the current item gets the 480×360 one, which every
+  /// video has.
+  Future<void> _checkArtwork(MediaItem? item) async {
+    final art = item?.artUri?.toString();
+    if (art == null || !art.endsWith('/hq720.jpg')) return;
+    final ok = _hq720.containsKey(art)
+        ? _hq720[art]!
+        : _hq720[art] = await _exists(art);
+    final now = mediaItem.value;
+    if (ok || now?.id != item!.id || now?.artUri?.toString() != art) return;
+    mediaItem.add(
+      now!.copyWith(
+        artUri: Uri.parse(art.replaceFirst('/hq720.jpg', '/hqdefault.jpg')),
+      ),
+    );
+  }
+}
+
+final _hq720 = <String, bool>{};
+
+Future<bool> _exists(String url) async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
+  try {
+    final res = await (await client.headUrl(Uri.parse(url)))
+        .close()
+        .timeout(const Duration(seconds: 5));
+    await res.drain<void>();
+    return res.statusCode != 404;
+  } catch (_) {
+    // Offline or slow: keep the big one, the app falls back by itself.
+    return true;
+  } finally {
+    client.close();
+  }
 }

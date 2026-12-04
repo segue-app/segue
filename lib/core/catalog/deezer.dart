@@ -328,7 +328,13 @@ class Catalog {
   /// 80…160 so half- and double-time readings compare.
   /// The album cover (1000×1000) of a song, if Deezer has the same one:
   /// for imported songs, which otherwise only have a video thumbnail.
-  Future<String?> cover(String artist, String title, {Duration? length}) async {
+  /// [minScore] raises the bar for guesses from a video's title.
+  Future<String?> cover(
+    String artist,
+    String title, {
+    Duration? length,
+    double minScore = 0,
+  }) async {
     final found = _data(
       await _get(
         'search/track?q=${Uri.encodeQueryComponent('$artist $title')}&limit=10',
@@ -348,7 +354,7 @@ class Catalog {
       );
       final album = j['album'] as Map?;
       final url = (album?['cover_xl'] ?? album?['cover_big']) as String?;
-      if (s > bestScore && url != null) {
+      if (s > bestScore && s >= minScore && url != null) {
         bestScore = s;
         best = url;
       }

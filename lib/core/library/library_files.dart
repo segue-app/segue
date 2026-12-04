@@ -91,6 +91,23 @@ extension LibraryFiles on LibraryStore {
     _changed(LibChange.local);
   }
 
+  /// Saves a cover found online for one of the user's files.
+  void setLocalArtwork(String path, String url) {
+    final rows = _db.select('SELECT json FROM local_files WHERE path = ?', [
+      path,
+    ]);
+    if (rows.isEmpty) return;
+    final json =
+        jsonDecode(rows.first['json'] as String) as Map<String, dynamic>;
+    if (json['artworkUrl'] != null) return;
+    json['artworkUrl'] = url;
+    _db.execute('UPDATE local_files SET json = ? WHERE path = ?', [
+      jsonEncode(json),
+      path,
+    ]);
+    _changed(LibChange.local);
+  }
+
   List<Track> localTracks() =>
       [
         for (final r in _db.select(

@@ -4,7 +4,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 
 import '../core/app_visibility.dart';
+
 import 'package:segue_beats/beat_service.dart';
+
 import '../core/catalog/deezer.dart';
 import '../core/catalog/taste.dart';
 import '../core/catalog/wave.dart';
@@ -25,19 +27,25 @@ import '../core/integrations/windows_media.dart';
 import '../core/library/library.dart';
 import '../core/lights/light_sync.dart';
 import '../core/local/local_library.dart';
+
 import 'package:segue_core/track.dart';
+
 import '../core/player/player.dart';
 import '../core/player/resume.dart';
 import '../core/player/trims.dart';
 import '../core/player/voice_intent.dart';
+
 import 'package:segue_sources/audius_source.dart';
 import 'package:segue_sources/match_source.dart';
 import 'package:segue_sources/music_source.dart';
 import 'package:segue_sources/soundcloud_source.dart';
+
 import '../core/sources/sources.dart';
+
 import 'package:segue_sources/sponsorblock.dart';
 import 'package:segue_sources/stand_in.dart';
 import 'package:segue_sources/youtube_source.dart';
+
 import '../core/sync/connect.dart';
 import '../core/sync/jam.dart';
 import '../core/sync/relay.dart';
@@ -73,7 +81,13 @@ Future<List<Override>> bootstrap() async {
   final listening = _listening(library, handler, catalog, src, taste);
   final net = _network(library, handler);
   final dj = _dj(library, handler, store.audioCache);
-  final localLibrary = LocalLibrary(library);
+  final localLibrary = LocalLibrary(library)
+    ..findCover = (artist, title, length, minScore) => catalog.cover(
+      artist,
+      MatchSource.coreTitle(title),
+      length: length,
+      minScore: minScore,
+    );
 
   // Player preferences.
   handler.setVolume(double.tryParse(library.getMeta('volume') ?? '') ?? 1);

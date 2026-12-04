@@ -394,9 +394,11 @@ class LibraryStore {
   /// Gives a stored track a cover if it has none (imported Spotify tracks
   /// get one from their YouTube match).
   /// Imported tracks whose cover URL starts with [prefix] (repairs).
-  List<Track> tracksWithArtworkPrefix(String prefix) => [
+  /// Imported songs only, or with [videos] songs found on YouTube too.
+  List<Track> tracksWithArtworkPrefix(String prefix, {bool videos = false}) => [
     for (final r in _db.select(
-      "SELECT json FROM tracks WHERE key LIKE 'match:%' AND "
+      "SELECT json FROM tracks WHERE (key LIKE 'match:%'"
+      "${videos ? " OR key LIKE 'youtube:%'" : ''}) AND "
       "json_extract(json, '\$.artworkUrl') LIKE ?",
       ['$prefix%'],
     ))

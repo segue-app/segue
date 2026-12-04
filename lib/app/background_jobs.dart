@@ -8,9 +8,14 @@ import '../core/catalog/wave.dart';
 import '../core/import/library_import.dart';
 import '../core/library/library_store.dart';
 import '../core/local/local_library.dart';
+import '../core/lyrics/lyrics_service.dart';
+
 import 'package:segue_core/track.dart';
+
 import '../core/player/player_handler.dart';
+
 import 'package:segue_sources/match_source.dart';
+
 import '../core/sync/relay.dart';
 import '../core/sync/shared_playlists.dart';
 import '../core/sync/sync_service.dart';
@@ -63,15 +68,28 @@ class BackgroundJobs {
     );
   }
 
-  /// Imported songs come without covers: the album's from Deezer (sharp,
-  /// square), the video thumbnail meanwhile or if Deezer doesn't have it.
+  /// Imported songs come without covers, and songs found on YouTube have a
+  /// frame from the video: the album's from Deezer (sharp, square), the
+  /// video thumbnail meanwhile or if Deezer doesn't have it.
   static Future<void> realCover(
     LibraryStore library,
     Catalog catalog,
     Track t,
   ) async {
+    // A YouTube video names the song in its title ("Artist - Song
+    // (Official Video)"), the channel isn't always the artist: only a
+    // confident match replaces the frame from the video.
+    final video = t.source == SourceKind.youtube;
+    final name = video
+        ? LyricsService.nameOf(t)
+        : (artist: t.artist, title: MatchSource.coreTitle(t.title));
     final url = await catalog
-        .cover(t.artist, MatchSource.coreTitle(t.title), length: t.duration)
+        .cover(
+          name.artist,
+          name.title,
+          length: t.duration,
+          minScore: video ? 70 : 0,
+        )
         .catchError((Object _) => null);
     if (url != null) library.fillArtwork(t, url);
   }
@@ -89,8 +107,8 @@ class BackgroundJobs {
     debugPrint('fixed ${fixed.length} imported artists');
   }
 
-  /// Songs imported earlier still show video thumbnails: swap in album
-  /// covers, a few at a time. Each song is looked up once (Deezer may not
+  /// Songs imported earlier and songs from YouTube still show video
+  /// thumbnails: swap in album covers, a few at a time. Each song is looked up once (Deezer may not
   /// have it at all).
   Future<void> _albumCovers() async {
     final checked = <String>{
@@ -98,7 +116,10 @@ class BackgroundJobs {
           .cast<String>(),
     };
     final thumbs = [
-      for (final t in library.tracksWithArtworkPrefix('https://i.ytimg.com/'))
+      for (final t in library.tracksWithArtworkPrefix(
+        'https://i.ytimg.com/',
+        videos: true,
+      ))
         if (!checked.contains(t.key)) t,
     ];
     for (var i = 0; i < thumbs.length && i < 400; i += 4) {

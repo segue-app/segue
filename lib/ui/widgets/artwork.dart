@@ -49,6 +49,24 @@ class Artwork extends StatelessWidget {
                               .round(),
                       errorBuilder: (_, _, _) => const SizedBox(),
                     )
+                  else if (url!.endsWith('/hqdefault.jpg'))
+                    // 480×360 with black bars above and below a wide video.
+                    Transform.scale(
+                      scale: 4 / 3,
+                      child: Image(
+                        image: ResizeImage(
+                          DiskImage(url!),
+                          width:
+                              (size *
+                                      4 /
+                                      3 *
+                                      MediaQuery.devicePixelRatioOf(context))
+                                  .round(),
+                        ),
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const SizedBox(),
+                      ),
+                    )
                   else
                     Image(
                       // Decoded at display size (lists stay smooth) and
@@ -64,25 +82,32 @@ class Artwork extends StatelessWidget {
                             .round(),
                       ),
                       fit: BoxFit.cover,
-                      // Older YouTube videos have no hq720 thumbnail.
+                      // Older YouTube videos have no hq720 thumbnail: the
+                      // 480×360 one always exists. Its black bars (a wide
+                      // video in a 4:3 frame) are cut off by zooming in.
                       errorBuilder: (_, _, _) => url!.contains('/hq720.jpg')
-                          ? Image(
-                              image: ResizeImage(
-                                DiskImage(
-                                  url!.replaceFirst(
-                                    '/hq720.jpg',
-                                    '/mqdefault.jpg',
+                          ? Transform.scale(
+                              scale: 4 / 3,
+                              child: Image(
+                                image: ResizeImage(
+                                  DiskImage(
+                                    url!.replaceFirst(
+                                      '/hq720.jpg',
+                                      '/hqdefault.jpg',
+                                    ),
                                   ),
+                                  width:
+                                      (size *
+                                              4 /
+                                              3 *
+                                              MediaQuery.devicePixelRatioOf(
+                                                context,
+                                              ))
+                                          .round(),
                                 ),
-                                width:
-                                    (size *
-                                            MediaQuery.devicePixelRatioOf(
-                                              context,
-                                            ))
-                                        .round(),
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => const SizedBox(),
                               ),
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => const SizedBox(),
                             )
                           : const SizedBox(),
                       frameBuilder: (_, child, frame, sync) => sync
@@ -119,6 +144,18 @@ String coverUrlFor(String url, double pixels) {
       return url.replaceFirst(deezer.group(0)!, '/${want}x$want-');
     }
     return url;
+  }
+  // Yandex Music and Apple Music make sizes up to 1000 on request; imports
+  // save 400×400, which is soft on the big player.
+  final sized = RegExp(r'/(400x400)([a-z]{2})?(\.\w+)?$').firstMatch(url);
+  if (sized != null &&
+      pixels > 400 &&
+      (url.contains('avatars.yandex.net') || url.contains('mzstatic.com'))) {
+    final want = pixels <= 600 ? '600x600' : '1000x1000';
+    return url.replaceFirst(
+      sized.group(0)!,
+      '/$want${sized.group(2) ?? ''}${sized.group(3) ?? ''}',
+    );
   }
   // YouTube: the 320×180 thumbnail exists for every video.
   if (pixels <= 200 &&

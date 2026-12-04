@@ -139,10 +139,13 @@ class SegueAudioHandler extends BaseAudioHandler
         _advanceGapless(g);
       }
     });
+    mediaItem.listen((m) => unawaited(_checkArtwork(m)));
     s.duration.listen((d) {
       // Sources that don't know the length: take the player's.
       final item = mediaItem.value;
-      if (d > Duration.zero && item != null && item.duration == null) {
+      if (d > Duration.zero &&
+          item != null &&
+          (item.duration == null || item.duration == Duration.zero)) {
         mediaItem.add(item.copyWith(duration: d));
       }
     });
