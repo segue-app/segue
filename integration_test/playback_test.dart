@@ -4,6 +4,7 @@ import 'dart:math';
 import 'dart:async';
 import 'dart:io';
 
+import 'package:audio_session/audio_session.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:media_kit/media_kit.dart' hide Track;
@@ -29,6 +30,14 @@ YouTubeSource _yt() =>
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  // iOS opens no sound device without an audio session (the app sets one
+  // up in initPlayer).
+  setUpAll(() async {
+    if (!Platform.isIOS) return;
+    final session = await AudioSession.instance;
+    await session.configure(const AudioSessionConfiguration.music());
+  });
 
   testWidgets('tracks play, seek and take effects', (tester) async {
     MediaKit.ensureInitialized();

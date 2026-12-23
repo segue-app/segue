@@ -88,9 +88,22 @@ After the first install, Segue updates itself: **Settings → Update**.
 | **Windows** | `segue-windows-x64.zip` | Unzip anywhere and run `segue.exe` |
 | **macOS** | `segue-macos.zip` | Unzip and move to Applications. The app isn't notarized: the first time, right-click → **Open**. Recognizing the Mac's own sound needs macOS 13+ and the "Screen & System Audio Recording" permission. Every release is signed with the same certificate, so permissions you give stay after updates (since 0.3.37; macOS asks once more when coming from an older version) |
 | **Linux** | `segue-linux-x64.tar.gz` | Needs libmpv: `sudo apt install libmpv2` |
+| **iPhone / iPad** | `segue-ios.ipa` | iOS 15+. Not in the App Store: install it with [AltStore](https://altstore.io), [SideStore](https://sidestore.io) or [Sideloadly](https://sideloadly.io), see below |
 
-iOS has no prebuilt app (it needs Apple signing); you can
-[build it from source](#build-from-source).
+### iPhone
+
+The `.ipa` isn't signed: the app you install it with signs it with your own
+Apple ID (a free one is enough).
+
+1. Install **AltStore** (or SideStore) on the iPhone, following its site.
+2. Download `segue-ios.ipa` from [Releases](https://github.com/segue-app/segue/releases/latest) on the iPhone.
+3. In AltStore: **My Apps → +** → pick `segue-ios.ipa`.
+4. iOS 16+: **Settings → Privacy & Security → Developer Mode** on (once).
+
+With a free Apple ID the app has to be signed again every 7 days: AltStore
+does it by itself in the background (the computer with AltServer on the same
+Wi-Fi), SideStore on the phone alone. A new version is installed the same way,
+over the old one: the library stays.
 
 ## A closer look
 
@@ -355,7 +368,7 @@ flutter build apk --release --split-per-abi   # Android
 flutter build windows --release               # Windows
 flutter build linux --release                 # Linux (apt install libmpv-dev)
 flutter build macos --release                 # macOS (needs CocoaPods)
-flutter build ios --release                   # iOS (needs signing)
+flutter build ios --release --no-codesign     # iOS (an .ipa: zip Payload/Runner.app)
 ```
 
 <details>
