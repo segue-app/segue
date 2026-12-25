@@ -44,7 +44,12 @@ Future<SegueAudioHandler> initPlayer(
     config: const AudioServiceConfig(
       androidNotificationChannelId: 'fm.segue.audio',
       androidNotificationChannelName: 'Segue',
-      androidNotificationOngoing: true,
+      // The service stays in the foreground while paused and between
+      // songs. Leaving it at every pause meant coming back to it from the
+      // background, which Android 12+ refuses: the music went on in a
+      // process the system took for idle, and MIUI killed it ("excessive
+      // CPU", lock screen clean-up) mid-song.
+      androidStopForegroundOnPause: false,
     ),
   );
 }

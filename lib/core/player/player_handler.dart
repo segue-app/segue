@@ -244,6 +244,33 @@ class SegueAudioHandler extends BaseAudioHandler
   /// Called once a track actually starts playing (for listening history).
   void Function(Track track)? onTrackStarted;
 
+  /// Whether a song is in the liked ones, and how to like or unlike it:
+  /// the heart in the media notification.
+  bool Function(Track track)? isLiked;
+  void Function(Track track)? toggleLike;
+
+  /// Likes changed somewhere: the notification's heart follows.
+  void likesChanged() => _broadcastState();
+
+  /// Android 12 and older draw the notification's buttons from its own
+  /// actions, where audio_service puts no custom ones: there the heart
+  /// takes the fast-forward action, which Segue doesn't use otherwise.
+  bool heartAsFastForward = false;
+
+  @override
+  Future<void> fastForward() async {
+    if (heartAsFastForward) await customAction('like');
+  }
+
+  @override
+  Future<void> customAction(String name, [Map<String, dynamic>? extras]) async {
+    if (name == 'like') {
+      final t = current;
+      if (t != null) toggleLike?.call(t);
+      _broadcastState();
+    }
+  }
+
   /// Path of a downloaded copy, if any: played instead of streaming.
   String? Function(Track track)? localPathFor;
 
@@ -668,6 +695,23 @@ class SegueAudioHandler extends BaseAudioHandler
     await super.stop();
   }
 
+  bool get _heartShown => toggleLike != null && current != null;
+
+  MediaControl _heart() {
+    final t = current;
+    final on = t != null && (isLiked?.call(t) ?? false);
+    final icon = on ? 'drawable/notif_heart_on' : 'drawable/notif_heart_off';
+    final label = on ? 'Убрать из любимых'.tr : 'В любимые'.tr;
+    if (heartAsFastForward) {
+      return MediaControl(
+        androidIcon: icon,
+        label: label,
+        action: MediaAction.fastForward,
+      );
+    }
+    return MediaControl.custom(androidIcon: icon, label: label, name: 'like');
+  }
+
   void _broadcastState() {
     final st = _player.state;
     final playing = _out != null ? _remotePlaying : _localPlaying;
@@ -677,6 +721,7 @@ class SegueAudioHandler extends BaseAudioHandler
           MediaControl.skipToPrevious,
           playing ? MediaControl.pause : MediaControl.play,
           MediaControl.skipToNext,
+          if (_heartShown) _heart(),
         ],
         // Search and media-id actions: without them Google Assistant (and
         // the voice of cars built on it) says Segue can't play by voice.

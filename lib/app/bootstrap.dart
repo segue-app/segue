@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:io';
+
+import 'package:device_info_plus/device_info_plus.dart';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
@@ -187,6 +190,18 @@ _Sources _sources() {
   _Sources src,
 ) {
   handler.onTrackStarted = library.recordPlay;
+  // The heart in the media notification.
+  handler.isLiked = library.isLiked;
+  handler.toggleLike = (t) => library.setLiked(t, !library.isLiked(t));
+  library.changes.listen((_) => handler.likesChanged());
+  if (Platform.isAndroid) {
+    unawaited(
+      DeviceInfoPlugin().androidInfo.then((i) {
+        handler.heartAsFastForward = i.version.sdkInt < 33;
+        handler.likesChanged();
+      }).catchError((Object _) {}),
+    );
+  }
   final downloads = DownloadManager(library: library, sources: src.all);
   // Recently played songs kept on the device: instant start, offline.
   final audioCache = AudioCache(

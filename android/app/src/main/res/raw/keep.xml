@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Resources found only by name at run time (audio_service builds the
+     notification's buttons from names sent by Dart): the release build's
+     resource shrinker can't see them and dropped them, which left the
+     media notification without buttons on MIUI and older Android. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/audio_service_*,@drawable/notif_heart_*,@mipmap/ic_launcher" />
