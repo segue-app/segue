@@ -288,14 +288,17 @@ class _CatBody extends ConsumerWidget {
             onChanged: (v) => set((x) => x.copyWith(wavyProgress: v)),
           ),
         ),
-        _Tile(
-          title: 'Стекло'.tr,
-          subtitle: 'Размытие под мини-плеером'.tr,
-          trailing: Switch(
-            value: s.glass,
-            onChanged: (v) => set((x) => x.copyWith(glass: v)),
+        // Android, Windows and Linux draw flat tints instead of live blurs
+        // (see lightEffects): the switch would change nothing there.
+        if (!lightEffects)
+          _Tile(
+            title: 'Стекло'.tr,
+            subtitle: 'Размытие под мини-плеером'.tr,
+            trailing: Switch(
+              value: s.glass,
+              onChanged: (v) => set((x) => x.copyWith(glass: v)),
+            ),
           ),
-        ),
         if (Platform.isMacOS)
           _Tile(
             title: 'Виджет на рабочем столе'.tr,
@@ -306,7 +309,8 @@ class _CatBody extends ConsumerWidget {
               onChanged: (v) => set((x) => x.copyWith(desktopWidget: v)),
             ),
           ),
-        if (Platform.isMacOS)
+        // Only a Mac with a notched screen has a notch to live in.
+        if (Platform.isMacOS && (ref.watch(_hasNotchProvider).value ?? false))
           _Tile(
             title: 'Живая чёлка'.tr,
             subtitle: 'На MacBook с вырезом: что играет — вокруг камеры, наведи мышь для кнопок'

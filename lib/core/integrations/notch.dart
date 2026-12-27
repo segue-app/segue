@@ -64,6 +64,17 @@ class NotchBridge {
     refresh();
   }
 
+  /// Whether this Mac has a screen with a camera notch (a MacBook's,
+  /// open): only there does the notch setting mean anything.
+  static Future<bool> hasNotch() async {
+    if (!supported) return false;
+    try {
+      return await _channel.invokeMethod<bool>('hasNotch') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> setEnabled(bool on) async {
     if (!supported) return;
     try {

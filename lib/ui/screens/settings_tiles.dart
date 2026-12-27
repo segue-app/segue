@@ -398,9 +398,12 @@ class _CacheTile extends ConsumerWidget {
         final mb = (bytes / (1024 * 1024)).round();
         return _Tile(
           title: 'Сохранять недавние треки'.tr,
-          subtitle: 'До {0} последних треков хранятся на устройстве: запускаются сразу и играют без интернета. На телефоне — только по Wi-Fi.{1}'
+          subtitle: 'До {0} последних треков хранятся на устройстве: запускаются сразу и играют без интернета.{1}{2}'
               .trArgs([
                 AudioCache.maxTracks,
+                Platform.isAndroid || Platform.isIOS
+                    ? ' ${'Только по Wi-Fi.'.tr}'
+                    : '',
                 bytes > 0 ? ' Сейчас {0} МБ.'.trArgs([mb]) : '',
               ]),
           trailing: Row(

@@ -16,6 +16,7 @@ import '../../core/backup/backup.dart';
 import '../../core/library/library.dart';
 import '../../core/downloads/audio_cache.dart';
 import '../../core/integrations/updater.dart';
+import '../../core/integrations/notch.dart';
 import '../../core/integrations/updates.dart';
 import '../../core/settings/settings.dart';
 import '../theme/artwork_colors.dart';
@@ -104,6 +105,9 @@ extension on _Cat {
     _Cat.about => 'Версия, обновления, проверка связи'.tr,
   };
 }
+
+/// Whether this Mac has a notched screen (see NotchBridge.hasNotch).
+final _hasNotchProvider = FutureProvider<bool>((_) => NotchBridge.hasNotch());
 
 /// Categories this device shows (no keyboard shortcuts on a phone).
 List<_Cat> get _cats => [

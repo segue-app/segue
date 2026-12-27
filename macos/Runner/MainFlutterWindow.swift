@@ -304,6 +304,9 @@ final class NotchController {
       self?.channel.invokeMethod("command", arguments: args)
     }
     channel.setMethodCallHandler { [weak self] call, result in
+      // Whether this Mac has a notched screen: settings offer the notch
+      // only there.
+      if call.method == "hasNotch" { return result(Self.notchScreen() != nil) }
       self?.handle(call)
       result(nil)
     }

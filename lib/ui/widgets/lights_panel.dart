@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:segue_core/l10n.dart';
+
 import '../../core/lights/light_devices.dart';
 import '../../core/lights/light_sync.dart';
 import '../theme/theme.dart';
@@ -105,19 +108,22 @@ class LightsPanel extends ConsumerWidget {
                       label: const Text('Govee'),
                       onPressed: () => _govee(context, lights),
                     ),
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.keyboard_rounded),
-                      label: const Text('OpenRGB'),
-                      onPressed: () async {
-                        final a = await _ask(
-                          context,
-                          'Адрес сервера OpenRGB'.tr,
-                          '127.0.0.1:6742',
-                          initial: '127.0.0.1:6742',
-                        );
-                        if (a != null) await lights.add(OpenRgbDevice(a));
-                      },
-                    ),
+                    // OpenRGB lights up this computer's own keyboard,
+                    // mouse and case: not a phone's business.
+                    if (!(Platform.isAndroid || Platform.isIOS))
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.keyboard_rounded),
+                        label: const Text('OpenRGB'),
+                        onPressed: () async {
+                          final a = await _ask(
+                            context,
+                            'Адрес сервера OpenRGB'.tr,
+                            '127.0.0.1:6742',
+                            initial: '127.0.0.1:6742',
+                          );
+                          if (a != null) await lights.add(OpenRgbDevice(a));
+                        },
+                      ),
                   ],
                 ),
               ),
