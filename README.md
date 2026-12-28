@@ -6,12 +6,13 @@
   <a href="https://github.com/segue-app/segue/releases/latest"><img src="https://img.shields.io/github/v/release/segue-app/segue?label=release&color=ff9a76" alt="Latest release"></a>
   <a href="https://github.com/segue-app/segue/releases"><img src="https://img.shields.io/github/downloads/segue-app/segue/total?color=7b5cff" alt="Downloads"></a>
   <a href="https://github.com/segue-app/segue/actions/workflows/ci.yml"><img src="https://github.com/segue-app/segue/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <img src="https://img.shields.io/badge/platforms-Android%20%7C%20Android%20Auto%20%7C%20Windows%20%7C%20macOS%20%7C%20Linux-2b2b33" alt="Platforms">
+  <img src="https://img.shields.io/badge/platforms-Android%20%7C%20iOS%20%7C%20Windows%20%7C%20macOS%20%7C%20Linux-2b2b33" alt="Platforms">
   <a href="LICENSE"><img src="https://img.shields.io/github/license/segue-app/segue?color=2b2b33" alt="License: GPL-3.0"></a>
 </p>
 
 <p align="center">
-  <a href="#download">Download</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#whats-new-in-10">What's new</a> ·
   <a href="#all-features">Features</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#build-from-source">Build</a> ·
@@ -19,11 +20,64 @@
   <a href="README.ru.md">Русский</a>
 </p>
 
+<table align="center">
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <br>
+      <img src="assets/readme/platforms/windows.svg" width="76" alt=""><br>
+      <b>Windows</b><br>
+      <sub>x64 · Windows 10 / 11 · portable</sub><br><br>
+      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-windows-x64.zip"><img src="assets/readme/en/download.svg" width="170" alt="Download: Windows"></a><br><br>
+      <a href="#windows">How to install</a>
+      <br><br>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <br>
+      <img src="assets/readme/platforms/macos.svg" width="76" alt=""><br>
+      <b>macOS</b><br>
+      <sub>Apple silicon &amp; Intel · macOS 12+</sub><br><br>
+      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-macos.zip"><img src="assets/readme/en/download.svg" width="170" alt="Download: macOS"></a><br><br>
+      <a href="#macos">First launch</a>
+      <br><br>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <br>
+      <img src="assets/readme/platforms/linux.svg" width="76" alt=""><br>
+      <b>Linux</b><br>
+      <sub>x86_64 · needs libmpv</sub><br><br>
+      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-linux-x64.tar.gz"><img src="assets/readme/en/download.svg" width="170" alt="Download: Linux"></a><br><br>
+      <a href="#linux">How to install</a>
+      <br><br>
+    </td>
+  </tr>
+</table>
+
+<table align="center">
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <br>
+      <img src="assets/readme/platforms/android.svg" width="76" alt=""><br>
+      <b>Android</b><br>
+      <sub>Most phones · arm64</sub><br><br>
+      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-android-arm64.apk"><img src="assets/readme/en/download.svg" width="170" alt="Download: Android"></a><br><br>
+      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-android-armv7.apk">Older phones · armv7</a><br><a href="https://github.com/segue-app/segue/releases/latest/download/segue-android-x86_64.apk">Emulators · x86_64</a><br><sub>works with Android Auto</sub>
+      <br><br>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <br>
+      <img src="assets/readme/platforms/ios.svg" width="76" alt=""><br>
+      <b>iPhone / iPad</b><br>
+      <sub>iOS 15+ · AltStore / SideStore</sub><br><br>
+      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-ios.ipa"><img src="assets/readme/en/download.svg" width="170" alt="Download: iPhone / iPad"></a><br><br>
+      <a href="#iphone">How to install</a>
+      <br><br>
+    </td>
+  </tr>
+</table>
+
 <p align="center">
-  <a href="https://github.com/segue-app/segue/releases/latest/download/segue-android-arm64.apk"><img src="assets/readme/en/btn-android.webp" width="196" alt="Download for Android"></a>
-  <a href="https://github.com/segue-app/segue/releases/latest/download/segue-windows-x64.zip"><img src="assets/readme/en/btn-windows.webp" width="196" alt="Download for Windows"></a>
-  <a href="https://github.com/segue-app/segue/releases/latest/download/segue-macos.zip"><img src="assets/readme/en/btn-macos.webp" width="196" alt="Download for macOS"></a>
-  <a href="https://github.com/segue-app/segue/releases/latest/download/segue-linux-x64.tar.gz"><img src="assets/readme/en/btn-linux.webp" width="196" alt="Download for Linux"></a>
+  <a href="https://github.com/segue-app/segue/releases/latest">All files</a> ·
+  <a href="https://github.com/segue-app/segue/releases">Release notes</a>
 </p>
 
 <p align="center"><sub>Free · open source · no account, no ads · updates itself</sub></p>
@@ -77,26 +131,76 @@
   hidden (measured on an Apple Silicon MacBook). On a phone with no other
   devices paired, sync sleeps and keeps no connection open.
 
-## Download
+## What's new in 1.0
 
-Get the latest build from **[Releases](https://github.com/segue-app/segue/releases/latest)**.
-After the first install, Segue updates itself: **Settings → Update**.
+- **Liquid Glass**: a new look where bars, cards and sheets are panes of
+  glass over a blurred copy of the cover playing. Segue's own look is a
+  tap away, with three palettes: Graphite, Black and Midnight
+- **Lyrics that flow**: smooth scrolling in six styles, and tapping a line
+  jumps there without the lyrics stopping
+- **Plays in more countries**: your own HTTP proxy for the whole app,
+  your own Invidious/Piped mirrors, and public mirrors remembered by how
+  well they answer. When a song still won't play, Segue says why (blocked
+  in your country, removed, no connection) and offers another version or
+  a connection check
+- **Offline is calm**: with no internet the queue stops after a few songs
+  with one message, instead of skipping through the whole playlist
+- **Each device its own**: the look, effects and haptics can differ
+  between your phone and computer, while likes and playlists stay in sync
+- **Tidier everywhere**: one style for every sheet and dialog, rows that
+  fade at the edge, hints on icon buttons, clear error messages
+- **Tested for real**: the player, crossfade, sleep timer, proxy, mirrors
+  and settings are covered by tests against a fake audio engine
 
-| Platform | File | Notes |
-| --- | --- | --- |
-| **Android** | `segue-android-arm64.apk` | Most phones. Older ones: `-armv7`; emulators: `-x86_64`. Works with [Android Auto](#all-features). "App not installed"? Versions before 0.3.4 used another signing key: save a backup, remove the old Segue and install again |
-| **Windows** | `segue-windows-x64.zip` | Unzip anywhere and run `segue.exe` |
-| **macOS** | `segue-macos.zip` | Unzip and move to Applications. The app isn't notarized: the first time, right-click → **Open**. Recognizing the Mac's own sound needs macOS 13+ and the "Screen & System Audio Recording" permission. Every release is signed with the same certificate, so permissions you give stay after updates (since 0.3.37; macOS asks once more when coming from an older version) |
-| **Linux** | `segue-linux-x64.tar.gz` | Needs libmpv: `sudo apt install libmpv2` |
-| **iPhone / iPad** | `segue-ios.ipa` | iOS 15+. Not in the App Store: install it with [AltStore](https://altstore.io), [SideStore](https://sidestore.io) or [Sideloadly](https://sideloadly.io), see below |
+## Install
+
+After the first install Segue updates itself: **Settings → Update**.
+
+### Windows
+
+Unzip `segue-windows-x64.zip` anywhere (no installer needed) and run
+`segue.exe`. Windows SmartScreen may warn about an unknown app the first
+time: **More info → Run anyway**.
+
+### macOS
+
+Unzip `segue-macos.zip` and move **Segue** to Applications. The app isn't
+notarized, so the first time open it with right-click → **Open**.
+Recognizing the Mac's own sound needs macOS 13+ and the "Screen & System
+Audio Recording" permission. Every release is signed with the same
+certificate, so permissions stay after updates.
+
+### Linux
+
+Segue needs libmpv:
+
+```sh
+sudo apt install libmpv2          # Debian, Ubuntu
+sudo dnf install mpv-libs         # Fedora
+sudo pacman -S mpv                # Arch, Manjaro
+```
+
+Then unpack and run:
+
+```sh
+mkdir -p ~/segue && tar -xzf segue-linux-x64.tar.gz -C ~/segue
+~/segue/segue
+```
+
+### Android
+
+Open `segue-android-arm64.apk` on the phone and allow installing from
+your browser or file manager. Older phones need `-armv7`, emulators
+`-x86_64`. "App not installed"? Versions before 0.3.4 used another
+signing key: save a backup, remove the old Segue and install again.
 
 ### iPhone
 
 The `.ipa` isn't signed: the app you install it with signs it with your own
 Apple ID (a free one is enough).
 
-1. Install **AltStore** (or SideStore) on the iPhone, following its site.
-2. Download `segue-ios.ipa` from [Releases](https://github.com/segue-app/segue/releases/latest) on the iPhone.
+1. Install **[AltStore](https://altstore.io)** (or [SideStore](https://sidestore.io)) on the iPhone, following its site.
+2. Download `segue-ios.ipa` on the iPhone.
 3. In AltStore: **My Apps → +** → pick `segue-ios.ipa`.
 4. iOS 16+: **Settings → Privacy & Security → Developer Mode** on (once).
 
