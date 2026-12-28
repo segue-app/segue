@@ -22,63 +22,48 @@
 
 <table align="center">
   <tr>
-    <td align="center" valign="top" width="33%">
-      <br>
-      <img src="assets/readme/platforms/windows.svg" width="76" alt=""><br>
+    <td align="center" valign="top" width="20%">
+      <img src="assets/readme/platforms/windows.svg" width="40" alt=""><br>
       <b>Windows</b><br>
-      <sub>x64 · Windows 10 / 11 · portable</sub><br><br>
-      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-windows-x64.zip"><img src="assets/readme/en/download.svg" width="170" alt="Download: Windows"></a><br><br>
-      <a href="#windows">How to install</a>
-      <br><br>
+      <sub>Windows 10 / 11</sub><br>
+      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-windows-x64.zip"><img src="assets/readme/en/download.svg" width="120" alt="Download: Windows"></a><br>
+      <sub><a href="#windows">Install</a></sub>
     </td>
-    <td align="center" valign="top" width="33%">
-      <br>
-      <img src="assets/readme/platforms/macos.svg" width="76" alt=""><br>
+    <td align="center" valign="top" width="20%">
+      <img src="assets/readme/platforms/macos.svg" width="40" alt=""><br>
       <b>macOS</b><br>
-      <sub>Apple silicon &amp; Intel · macOS 12+</sub><br><br>
-      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-macos.zip"><img src="assets/readme/en/download.svg" width="170" alt="Download: macOS"></a><br><br>
-      <a href="#macos">First launch</a>
-      <br><br>
+      <sub>macOS 12+</sub><br>
+      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-macos.zip"><img src="assets/readme/en/download.svg" width="120" alt="Download: macOS"></a><br>
+      <sub><a href="#macos">Install</a></sub>
     </td>
-    <td align="center" valign="top" width="33%">
-      <br>
-      <img src="assets/readme/platforms/linux.svg" width="76" alt=""><br>
+    <td align="center" valign="top" width="20%">
+      <img src="assets/readme/platforms/linux.svg" width="40" alt=""><br>
       <b>Linux</b><br>
-      <sub>x86_64 · needs libmpv</sub><br><br>
-      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-linux-x64.tar.gz"><img src="assets/readme/en/download.svg" width="170" alt="Download: Linux"></a><br><br>
-      <a href="#linux">How to install</a>
-      <br><br>
+      <sub>x86_64 · libmpv</sub><br>
+      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-linux-x64.tar.gz"><img src="assets/readme/en/download.svg" width="120" alt="Download: Linux"></a><br>
+      <sub><a href="#linux">Install</a></sub>
     </td>
-  </tr>
-</table>
-
-<table align="center">
-  <tr>
-    <td align="center" valign="top" width="33%">
-      <br>
-      <img src="assets/readme/platforms/android.svg" width="76" alt=""><br>
+    <td align="center" valign="top" width="20%">
+      <img src="assets/readme/platforms/android.svg" width="40" alt=""><br>
       <b>Android</b><br>
-      <sub>Most phones · arm64</sub><br><br>
-      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-android-arm64.apk"><img src="assets/readme/en/download.svg" width="170" alt="Download: Android"></a><br><br>
-      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-android-armv7.apk">Older phones · armv7</a><br><a href="https://github.com/segue-app/segue/releases/latest/download/segue-android-x86_64.apk">Emulators · x86_64</a><br><sub>works with Android Auto</sub>
-      <br><br>
+      <sub>Android 7+</sub><br>
+      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-android-arm64.apk"><img src="assets/readme/en/download.svg" width="120" alt="Download: Android"></a><br>
+      <sub><a href="https://github.com/segue-app/segue/releases/latest/download/segue-android-armv7.apk">armv7</a> · <a href="https://github.com/segue-app/segue/releases/latest/download/segue-android-x86_64.apk">x86_64</a></sub>
     </td>
-    <td align="center" valign="top" width="33%">
-      <br>
-      <img src="assets/readme/platforms/ios.svg" width="76" alt=""><br>
-      <b>iPhone / iPad</b><br>
-      <sub>iOS 15+ · AltStore / SideStore</sub><br><br>
-      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-ios.ipa"><img src="assets/readme/en/download.svg" width="170" alt="Download: iPhone / iPad"></a><br><br>
-      <a href="#iphone">How to install</a>
-      <br><br>
+    <td align="center" valign="top" width="20%">
+      <img src="assets/readme/platforms/ios.svg" width="40" alt=""><br>
+      <b>iPhone</b><br>
+      <sub>iOS 15+ · AltStore</sub><br>
+      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-ios.ipa"><img src="assets/readme/en/download.svg" width="120" alt="Download: iPhone"></a><br>
+      <sub><a href="#iphone">Install</a></sub>
     </td>
   </tr>
 </table>
 
-<p align="center">
+<p align="center"><sub>
   <a href="https://github.com/segue-app/segue/releases/latest">All files</a> ·
   <a href="https://github.com/segue-app/segue/releases">Release notes</a>
-</p>
+</sub></p>
 
 <p align="center"><sub>Free · open source · no account, no ads · updates itself</sub></p>
 

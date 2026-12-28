@@ -22,6 +22,51 @@
 
 <table align="center">
   <tr>
+    <td align="center" valign="top" width="20%">
+      <img src="assets/readme/platforms/windows.svg" width="40" alt=""><br>
+      <b>Windows</b><br>
+      <sub>Windows 10 / 11</sub><br>
+      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-windows-x64.zip"><img src="assets/readme/ru/download.svg" width="120" alt="Скачать: Windows"></a><br>
+      <sub><a href="#windows">Установка</a></sub>
+    </td>
+    <td align="center" valign="top" width="20%">
+      <img src="assets/readme/platforms/macos.svg" width="40" alt=""><br>
+      <b>macOS</b><br>
+      <sub>macOS 12+</sub><br>
+      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-macos.zip"><img src="assets/readme/ru/download.svg" width="120" alt="Скачать: macOS"></a><br>
+      <sub><a href="#macos">Установка</a></sub>
+    </td>
+    <td align="center" valign="top" width="20%">
+      <img src="assets/readme/platforms/linux.svg" width="40" alt=""><br>
+      <b>Linux</b><br>
+      <sub>x86_64 · libmpv</sub><br>
+      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-linux-x64.tar.gz"><img src="assets/readme/ru/download.svg" width="120" alt="Скачать: Linux"></a><br>
+      <sub><a href="#linux">Установка</a></sub>
+    </td>
+    <td align="center" valign="top" width="20%">
+      <img src="assets/readme/platforms/android.svg" width="40" alt=""><br>
+      <b>Android</b><br>
+      <sub>Android 7+</sub><br>
+      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-android-arm64.apk"><img src="assets/readme/ru/download.svg" width="120" alt="Скачать: Android"></a><br>
+      <sub><a href="https://github.com/segue-app/segue/releases/latest/download/segue-android-armv7.apk">armv7</a> · <a href="https://github.com/segue-app/segue/releases/latest/download/segue-android-x86_64.apk">x86_64</a></sub>
+    </td>
+    <td align="center" valign="top" width="20%">
+      <img src="assets/readme/platforms/ios.svg" width="40" alt=""><br>
+      <b>iPhone</b><br>
+      <sub>iOS 15+ · AltStore</sub><br>
+      <a href="https://github.com/segue-app/segue/releases/latest/download/segue-ios.ipa"><img src="assets/readme/ru/download.svg" width="120" alt="Скачать: iPhone"></a><br>
+      <sub><a href="#iphone">Установка</a></sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center"><sub>
+  <a href="https://github.com/segue-app/segue/releases/latest">Все файлы</a> ·
+  <a href="https://github.com/segue-app/segue/releases">Что нового</a>
+</sub></p>
+
+<table align="center">
+  <tr>
     <td align="center" valign="top" width="33%">
       <br>
       <img src="assets/readme/platforms/windows.svg" width="76" alt=""><br>

@@ -26,6 +26,10 @@ import 'package:segue/core/library/library.dart';
 import 'package:segue/core/local/local_library.dart';
 import 'package:segue_core/track.dart';
 import 'package:segue/core/player/player.dart';
+import 'package:segue/core/player/resume.dart';
+
+import '../test/support/fake_engine.dart';
+
 import 'package:segue/core/settings/settings.dart';
 import 'package:segue_sources/match_source.dart';
 import 'package:segue_sources/music_source.dart';
@@ -91,8 +95,13 @@ void main() {
       SourceKind.youtube: youtube,
       SourceKind.match: match,
     };
-    final handler = SegueAudioHandler(sources);
-    await handler.setVolume(0); // silent
+    // The player's engine and streams are stand-ins: the pictures show a
+    // song playing without asking YouTube for it (it may refuse this
+    // computer) and without a sound.
+    FakeEngine.realtime = true;
+    final handler = SegueAudioHandler({
+      for (final k in sources.keys) k: _Quiet(k),
+    }, engine: FakeEngine.create);
     final downloads = DownloadManager(
       library: library,
       sources: sources,
@@ -148,6 +157,9 @@ void main() {
               directory: Directory('${tmp.path}/cache')..createSync(),
             )..enabled = false,
           ),
+          // Not attached: nothing is saved, the copy's queue stays.
+          resumeProvider.overrideWithValue(ResumePoint(library, handler)),
+          catalogProvider.overrideWithValue(catalog),
           tasteProvider.overrideWithValue(taste),
           waveProvider.overrideWithValue(
             Wave(catalog, library, handler, taste: taste),
@@ -197,6 +209,9 @@ void main() {
       await settle(tester, 3);
       await tester.tap(find.byIcon(Icons.lyrics_rounded).last);
       await settle(tester, 6);
+      // A line in the middle of the made-up words.
+      await handler.seek(const Duration(seconds: 51));
+      await settle(tester, 3);
       await shot(tester, '$lang/lyrics', 1.1);
       await tester.tap(find.byIcon(Icons.keyboard_arrow_down_rounded));
       await settle(tester, 2);
@@ -214,6 +229,9 @@ void main() {
       await shot(tester, '$lang/phone-player', 1.5);
       await tester.tap(find.byIcon(Icons.lyrics_rounded).last);
       await settle(tester, 6);
+      // A line in the middle of the made-up words.
+      await handler.seek(const Duration(seconds: 51));
+      await settle(tester, 3);
       await shot(tester, '$lang/phone-lyrics', 1.5);
       await tester.tap(find.byIcon(Icons.keyboard_arrow_down_rounded));
       await settle(tester, 2);
@@ -268,3 +286,22 @@ final _lyrics = Lyrics.parseLrc(
       })
       .join('\n'),
 );
+
+/// A source that "resolves" every song to an address nobody fetches: the
+/// stand-in engine only pretends to play it.
+class _Quiet implements MusicSource {
+  _Quiet(this.kind);
+
+  @override
+  final SourceKind kind;
+
+  @override
+  String get label => kind.name;
+
+  @override
+  Future<List<Track>> search(String query, {int limit = 20}) async => [];
+
+  @override
+  Future<StreamInfo> resolveStream(Track track) async =>
+      StreamInfo(Uri.parse('https://audio.invalid/${track.id}.m4a'));
+}
