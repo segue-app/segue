@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import '../widgets/liquid_glass.dart';
+
 import '../widgets/content_width.dart';
 
 import 'package:flutter/material.dart';
@@ -8,7 +10,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 import '../../core/library/library.dart';
+
 import 'package:segue_core/track.dart';
+
 import '../theme/theme.dart';
 import '../../core/downloads/downloads.dart';
 import '../widgets/collection.dart';
@@ -65,11 +69,7 @@ class LibraryScreen extends ConsumerWidget {
                           Expanded(
                             child: Text(
                               'Библиотека'.tr,
-                              style: TextStyle(
-                                fontSize: 32,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: -1.2,
-                              ),
+                              style: SegueText.screen,
                             ),
                           ),
                           IconButton(
@@ -161,4 +161,3 @@ class LibraryScreen extends ConsumerWidget {
     );
   }
 }
-

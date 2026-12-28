@@ -1,4 +1,7 @@
 import 'dart:async';
+
+import '../widgets/liquid_glass.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -6,9 +9,11 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/dj/auto_dj.dart';
+
 import 'package:segue_beats/beat_grid.dart';
 import 'package:segue_core/l10n.dart';
 import 'package:segue_core/track.dart';
+
 import '../../core/player/player.dart';
 import '../../core/settings/settings.dart';
 import '../theme/artwork_colors.dart';
@@ -254,7 +259,7 @@ class _DjScreenState extends ConsumerState<DjScreen>
                     Center(
                       child: Text(
                         _status(s, settings),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: SegueColors.textDim,
                           fontWeight: FontWeight.w600,
                         ),
@@ -432,4 +437,3 @@ class _PullToCloseState extends State<_PullToClose>
     );
   }
 }
-

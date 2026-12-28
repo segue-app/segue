@@ -103,6 +103,7 @@ extension HandlerMix on SegueAudioHandler {
       final native = tail.platform;
       if (native is NativePlayer) {
         await native.setProperty('cache-on-disk', 'no');
+        await native.setProperty('http-proxy', _httpProxy);
         await native.setProperty(
           'audio-pitch-correction',
           _fx.plainPitch ? 'yes' : 'no',
@@ -177,6 +178,9 @@ extension HandlerMix on SegueAudioHandler {
       final pause = Duration(milliseconds: mobile ? 30 : 12);
       for (var k = 1; k <= steps; k++) {
         await _tailVolume(tail, k / steps);
+        // A skip meanwhile ended the mix and gave the new song its full
+        // volume back: going on here would leave it silent.
+        if (token != _loadToken) return;
         _edgeGain = edge * (1 - k / steps);
         await _applyVolume();
         if (k < steps) await Future<void>.delayed(pause);

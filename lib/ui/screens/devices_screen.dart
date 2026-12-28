@@ -1,4 +1,9 @@
+import '../widgets/friendly_error.dart';
+import '../widgets/segue_sheet.dart';
+
 import 'dart:async';
+
+import '../widgets/liquid_glass.dart';
 
 import '../widgets/content_width.dart';
 
@@ -11,6 +16,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'package:segue_core/track.dart';
+
 import '../../core/player/player.dart';
 import '../../core/sync/connect.dart';
 import '../../core/sync/relay.dart';
@@ -20,6 +26,7 @@ import '../widgets/artwork.dart';
 import '../widgets/jam_sheet.dart';
 
 import 'package:segue_core/l10n.dart';
+
 import '../../core/sync/sync.dart';
 
 part 'devices_join.dart';
@@ -72,14 +79,7 @@ class DevicesScreen extends ConsumerWidget {
                 children: [
                   Padding(
                     padding: EdgeInsets.fromLTRB(6, 8, 6, 6),
-                    child: Text(
-                      'Устройства'.tr,
-                      style: TextStyle(
-                        fontSize: 32,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -1.2,
-                      ),
-                    ),
+                    child: Text('Устройства'.tr, style: SegueText.screen),
                   ),
                   Padding(
                     padding: EdgeInsets.fromLTRB(6, 0, 6, 12),
@@ -124,8 +124,6 @@ class DevicesScreen extends ConsumerWidget {
       context: context,
       useRootNavigator: true,
       builder: (d) => AlertDialog(
-        backgroundColor: SegueColors.surface,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text('Отключить это устройство?'.tr),
         content: Text(
           'Оно перестанет синхронизироваться с остальными. Музыка, лайки и плейлисты здесь останутся. Связать снова можно по новому коду.'
@@ -153,7 +151,7 @@ class _Status extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = online ? const Color(0xFF5BD68A) : SegueColors.textDim;
+    final color = online ? SegueColors.success : SegueColors.textDim;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
@@ -220,7 +218,7 @@ class _ThisDevice extends ConsumerWidget {
                     ),
                     Text(
                       connect.sync.deviceName,
-                      style: const TextStyle(color: SegueColors.textDim),
+                      style: TextStyle(color: SegueColors.textDim),
                     ),
                   ],
                 ),
@@ -366,7 +364,7 @@ class _DeviceCard extends ConsumerWidget {
         await f();
         messenger?.showSnackBar(SnackBar(content: Text(done)));
       } catch (e) {
-        messenger?.showSnackBar(SnackBar(content: Text('$e')));
+        messenger?.showSnackBar(SnackBar(content: Text(friendlyError(e))));
       }
     }
 
@@ -389,8 +387,9 @@ class _DeviceCard extends ConsumerWidget {
                       child: Container(
                         width: 12,
                         height: 12,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFF5BD68A),
+                        decoration: surface(
+                          context,
+                          color: SegueColors.success,
                           shape: BoxShape.circle,
                           border: Border.all(
                             color: SegueColors.surface,
@@ -427,10 +426,7 @@ class _DeviceCard extends ConsumerWidget {
               if (track != null && d.playing)
                 Artwork(url: track.artworkUrl, size: 44, radius: 10),
               PopupMenuButton<String>(
-                icon: const Icon(
-                  Icons.more_vert_rounded,
-                  color: SegueColors.textDim,
-                ),
+                icon: Icon(Icons.more_vert_rounded, color: SegueColors.textDim),
                 onSelected: (_) => connect.forget(d.id),
                 itemBuilder: (_) => [
                   PopupMenuItem(
@@ -486,7 +482,8 @@ class _DeviceIcon extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: 46,
     height: 46,
-    decoration: BoxDecoration(
+    decoration: surface(
+      context,
       color: Colors.white.withValues(alpha: 0.07),
       borderRadius: BorderRadius.circular(14),
     ),
@@ -501,10 +498,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(6, 24, 6, 10),
-    child: Text(
-      text,
-      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-    ),
+    child: Text(text, style: SegueText.sheet),
   );
 }
 
@@ -515,7 +509,8 @@ class _Card extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
+    decoration: surface(
+      context,
       color: Colors.white.withValues(alpha: 0.05),
       borderRadius: BorderRadius.circular(22),
       border: Border.all(color: SegueColors.line),
@@ -529,4 +524,3 @@ class _Card extends StatelessWidget {
 // --- QR scanner ---------------------------------------------------------------
 
 // --- "where to play" ------------------------------------------------------------
-

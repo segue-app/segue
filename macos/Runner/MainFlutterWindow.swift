@@ -404,6 +404,11 @@ final class NotchController {
       if model.enabled { makePanel() } else { panel?.orderOut(nil) }
     case "desktopWidget":
       desktop.setShown(a["value"] as? Bool ?? false)
+    case "alwaysOnTop":
+      let on = a["value"] as? Bool ?? false
+      for w in NSApp.windows where w is MainFlutterWindow {
+        w.level = on ? .floating : .normal
+      }
     case "update":
       // The notch only exists on notched screens; the desktop widget
       // shares this data everywhere.
@@ -783,25 +788,86 @@ struct Seeker: View {
 }
 
 /// Little dancing bars in the cover's colour (calm and low when paused).
-struct Bars: View {
+///
+/// They move by Core Animation, in the window server: drawn by SwiftUI on
+/// a timeline, they re-laid out and redrew the notch on the main thread
+/// many times a second, all the time music played, even with Segue's
+/// window hidden.
+struct Bars: NSViewRepresentable {
   var playing: Bool
   var color: Color
 
-  var body: some View {
-    TimelineView(.animation(minimumInterval: 1 / 30, paused: !playing)) { ctx in
-      let t = ctx.date.timeIntervalSinceReferenceDate
-      HStack(alignment: .bottom, spacing: 2.5) {
-        ForEach(0..<4) { i in
-          let phase = Double(i) * 1.7
-          let h = playing
-            ? 0.3 + 0.7 * abs(sin(t * (3.2 + Double(i) * 0.9) + phase))
-            : 0.18
-          Capsule()
-            .fill(color)
-            .frame(width: 3, height: max(2.5, 14 * h))
-        }
+  func makeNSView(context: Context) -> BarsView { BarsView() }
+
+  func updateNSView(_ view: BarsView, context: Context) {
+    view.update(playing: playing, color: NSColor(color).cgColor)
+  }
+}
+
+final class BarsView: NSView {
+  private static let width: CGFloat = 3, gap: CGFloat = 2.5, height: CGFloat = 14
+  private var bars: [CALayer] = []
+  private var playing: Bool?
+
+  override init(frame: NSRect) {
+    super.init(frame: frame)
+    wantsLayer = true
+    for _ in 0..<4 {
+      let bar = CALayer()
+      bar.cornerRadius = Self.width / 2
+      bar.anchorPoint = CGPoint(x: 0.5, y: 0)  // grows up from the bottom
+      layer?.addSublayer(bar)
+      bars.append(bar)
+    }
+  }
+
+  required init?(coder: NSCoder) { fatalError() }
+
+  override var intrinsicContentSize: NSSize {
+    NSSize(width: 4 * Self.width + 3 * Self.gap, height: Self.height)
+  }
+
+  override func layout() {
+    super.layout()
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    let total = 4 * Self.width + 3 * Self.gap
+    var x = (bounds.width - total) / 2
+    let bottom = (bounds.height - Self.height) / 2
+    for bar in bars {
+      bar.bounds = CGRect(x: 0, y: 0, width: Self.width, height: Self.height)
+      bar.position = CGPoint(x: x + Self.width / 2, y: bottom)
+      x += Self.width + Self.gap
+    }
+    CATransaction.commit()
+  }
+
+  func update(playing: Bool, color: CGColor) {
+    for bar in bars { bar.backgroundColor = color }
+    guard playing != self.playing else { return }
+    self.playing = playing
+    for (i, bar) in bars.enumerated() {
+      bar.removeAllAnimations()
+      guard playing else {
+        bar.transform = CATransform3DMakeScale(1, 0.18, 1)
+        continue
       }
-      .frame(maxHeight: .infinity, alignment: .center)
+      // The same motion as before: 0.3 + 0.7 |sin(ωt + φ)|, one period of
+      // it on a loop.
+      let w = 3.2 + Double(i) * 0.9, phase = Double(i) * 1.7
+      let period = Double.pi / w
+      let steps = 24
+      let values: [Double] = (0...steps).map { k in
+        let t = period * Double(k) / Double(steps)
+        return max(2.5 / 14, 0.3 + 0.7 * abs(sin(w * t + phase)))
+      }
+      let a = CAKeyframeAnimation(keyPath: "transform.scale.y")
+      a.values = values
+      a.duration = period
+      a.repeatCount = .infinity
+      a.calculationMode = .linear
+      bar.transform = CATransform3DIdentity
+      bar.add(a, forKey: "dance")
     }
   }
 }

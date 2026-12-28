@@ -1,4 +1,8 @@
+import 'segue_sheet.dart';
+
 import 'dart:async';
+
+import 'liquid_glass.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,12 +35,7 @@ class SoundPanel extends ConsumerWidget {
       children: [
         Row(
           children: [
-            Expanded(
-              child: Text(
-                'Эквалайзер'.tr,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-              ),
-            ),
+            Expanded(child: Text('Эквалайзер'.tr, style: SegueText.title)),
             Switch(
               value: fx.eqOn,
               onChanged: (v) => n.update((x) => x.copyWith(eqOn: v)),
@@ -73,7 +72,8 @@ class SoundPanel extends ConsumerWidget {
                                   horizontal: 14,
                                 ),
                                 alignment: Alignment.center,
-                                decoration: BoxDecoration(
+                                decoration: surface(
+                                  context,
                                   color: fx.preset == e.key
                                       ? accent.withValues(alpha: 0.2)
                                       : Colors.white.withValues(alpha: 0.06),
@@ -111,7 +111,7 @@ class SoundPanel extends ConsumerWidget {
                             children: [
                               Text(
                                 '${fx.gains[i] > 0 ? '+' : ''}${fx.gains[i].round()}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
                                   color: SegueColors.textDim,
                                 ),
@@ -143,7 +143,7 @@ class SoundPanel extends ConsumerWidget {
                               ),
                               Text(
                                 _hz(AudioFx.bands[i]),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
                                   color: SegueColors.textDim,
                                 ),
@@ -232,7 +232,7 @@ class _Row extends StatelessWidget {
           child: Text(
             value,
             textAlign: TextAlign.end,
-            style: const TextStyle(color: SegueColors.textDim),
+            style: TextStyle(color: SegueColors.textDim),
           ),
         ),
         IconButton(
@@ -246,16 +246,8 @@ class _Row extends StatelessWidget {
 }
 
 /// Bottom sheet with the sound panel (from the player).
-Future<void> showSoundSheet(BuildContext context) => showModalBottomSheet<void>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  backgroundColor: SegueColors.surface,
-  showDragHandle: true,
-  constraints: const BoxConstraints(maxWidth: 620),
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-  ),
+Future<void> showSoundSheet(BuildContext context) => showSegueSheet<void>(
+  context,
   builder: (_) => const SafeArea(
     child: SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(20, 0, 12, 20),
@@ -321,7 +313,8 @@ class _SleepTimerPanelState extends ConsumerState<SleepTimerPanel> {
           child: AnimatedContainer(
             duration: SegueMotion.fast,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
+            decoration: surface(
+              context,
               color: on ? accent : Colors.white.withValues(alpha: 0.07),
               borderRadius: BorderRadius.circular(18),
             ),
@@ -338,14 +331,11 @@ class _SleepTimerPanelState extends ConsumerState<SleepTimerPanel> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Таймер сна'.tr,
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-            ),
+            Text('Таймер сна'.tr, style: SegueText.title),
             const SizedBox(height: 2),
             Text(
               status,
-              style: const TextStyle(color: SegueColors.textDim, fontSize: 13),
+              style: TextStyle(color: SegueColors.textDim, fontSize: 13),
             ),
             const SizedBox(height: 10),
             Wrap(

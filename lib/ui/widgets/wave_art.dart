@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../theme/theme.dart';
 import 'frame_clock.dart';
+import 'liquid_glass.dart';
 
 /// Artwork of the "Моя волна" card: glowing colour clouds with layered
 /// waves rolling through them. Calm while idle; while the wave plays the
@@ -94,8 +94,16 @@ class _WaveArtState extends State<WaveArt> {
     super.dispose();
   }
 
+  /// The glowing crest (a blur): off with the live blurs.
+  bool _glow = true;
+
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
+  Widget build(BuildContext context) {
+    _glow = SkinScope.fxOf(context).blur;
+    return _art();
+  }
+
+  Widget _art() => RepaintBoundary(
     child: CustomPaint(
       painter: _WavePainter(this, _repaint),
       size: Size.infinite,
@@ -197,7 +205,7 @@ class _WavePainter extends CustomPainter {
           ).createShader(Rect.fromLTWH(0, baseY - amp * 1.5, w, h - baseY)),
       );
       // Glowing crest line (the glow is skipped where blurs are costly).
-      if (!lightEffects) {
+      if (s._glow) {
         canvas.drawPath(
           crest,
           Paint()

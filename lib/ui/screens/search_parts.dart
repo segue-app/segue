@@ -28,7 +28,8 @@ class _SourceChip extends StatelessWidget {
         curve: SegueMotion.ease,
         padding: const EdgeInsets.symmetric(horizontal: 18),
         alignment: Alignment.center,
-        decoration: BoxDecoration(
+        decoration: surface(
+          context,
           color: selected
               ? accent.withValues(alpha: 0.18)
               : SegueColors.surfaceHigh,
@@ -321,7 +322,7 @@ class _Hint extends StatelessWidget {
             Text(
               text,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: SegueColors.textDim, height: 1.4),
+              style: TextStyle(color: SegueColors.textDim, height: 1.4),
             ),
             if (action != null) ...[const SizedBox(height: 10), action!],
           ],
@@ -375,27 +376,45 @@ class _History extends ConsumerWidget {
                   ],
                 ),
               ),
+              // One row that scrolls sideways: a long history used to
+              // wrap into a wall of chips and push what you opened below
+              // the screen.
               if (queries.isNotEmpty)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final q in queries)
-                        InputChip(
-                          avatar: const Icon(Icons.history_rounded, size: 18),
-                          label: Text(q),
-                          onPressed: () => onQuery(q),
-                          onDeleted: () => h.removeQuery(q),
-                          deleteIconColor: SegueColors.textDim,
-                          backgroundColor: Colors.white.withValues(alpha: 0.06),
-                          side: BorderSide.none,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                        ),
-                    ],
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: SizedBox(
+                    height: 44,
+                    child: HScroll(
+                      builder: (context, c) => ListView.separated(
+                        controller: c,
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        itemCount: queries.length,
+                        separatorBuilder: (_, _) => const SizedBox(width: 8),
+                        itemBuilder: (context, k) {
+                          final q = queries[k];
+                          return Center(
+                            child: InputChip(
+                              avatar: const Icon(
+                                Icons.history_rounded,
+                                size: 18,
+                              ),
+                              label: Text(q),
+                              onPressed: () => onQuery(q),
+                              onDeleted: () => h.removeQuery(q),
+                              deleteIconColor: SegueColors.textDim,
+                              backgroundColor: Colors.white.withValues(
+                                alpha: 0.06,
+                              ),
+                              side: BorderSide.none,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
                   ),
                 ),
               for (final i in items)
@@ -489,10 +508,7 @@ class _HistoryTile extends ConsumerWidget {
                     sub,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: SegueColors.textDim,
-                      fontSize: 13,
-                    ),
+                    style: TextStyle(color: SegueColors.textDim, fontSize: 13),
                   ),
                 ],
               ),

@@ -39,7 +39,7 @@ class MixScreen extends ConsumerWidget {
         error: (_, _) => Center(
           child: Text(
             'Не удалось загрузить подборку'.tr,
-            style: const TextStyle(color: SegueColors.textDim),
+            style: TextStyle(color: SegueColors.textDim),
           ),
         ),
         data: (p) {

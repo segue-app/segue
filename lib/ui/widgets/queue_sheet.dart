@@ -1,3 +1,5 @@
+import 'segue_sheet.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,21 +8,14 @@ import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
 import 'artwork.dart';
 import 'jam_sheet.dart';
+
 import 'package:segue_core/track.dart';
 
 import 'package:segue_core/l10n.dart';
 
 /// The play queue: drag to reorder, swipe to remove, tap to jump.
-Future<void> showQueueSheet(BuildContext context) => showModalBottomSheet<void>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  backgroundColor: SegueColors.surface,
-  showDragHandle: true,
-  constraints: const BoxConstraints(maxWidth: 620),
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-  ),
+Future<void> showQueueSheet(BuildContext context) => showSegueSheet<void>(
+  context,
   builder: (_) => SizedBox(
     height: MediaQuery.sizeOf(context).height * 0.78,
     child: const _Queue(),
@@ -141,11 +136,11 @@ class _Queue extends ConsumerWidget {
                         t.artist,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: SegueColors.textDim),
+                        style: TextStyle(color: SegueColors.textDim),
                       ),
                       trailing: ReorderableDragStartListener(
                         index: i,
-                        child: const Padding(
+                        child: Padding(
                           padding: EdgeInsets.all(10),
                           child: Icon(
                             Icons.drag_handle_rounded,

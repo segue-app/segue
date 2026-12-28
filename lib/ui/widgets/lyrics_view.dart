@@ -1,14 +1,19 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/lyrics/lyrics_service.dart';
+
 import 'package:segue_core/track.dart';
+
 import '../../core/player/player.dart';
 import '../../core/settings/settings.dart';
+import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
 import 'depth.dart';
 import 'slow_ticker.dart';
@@ -30,9 +35,10 @@ class LyricsView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final lyrics = ref.watch(lyricsProvider(track));
-    final size = ref.watch(settingsProvider).lyricsSize;
+    final size = ref.watch(settingsProvider.select((s) => s.lyricsSize));
     // Translation loads on its own; lyrics never wait for it.
-    final translation = ref.watch(settingsProvider).lyricsTranslate
+    final translation =
+        ref.watch(settingsProvider.select((s) => s.lyricsTranslate))
         ? ref.watch(lyricsTranslationProvider(track)).value
         : null;
     // Its own layer: the word fill repaints every frame, the rest of the
@@ -78,10 +84,27 @@ class _Message extends StatelessWidget {
 /// Size comes from settings via DefaultTextStyle (see [LyricsView]).
 const _lineStyle = TextStyle(
   height: 1.22,
-  fontWeight: FontWeight.w800,
-  letterSpacing: -0.5,
+  fontWeight: FontWeight.w700,
+  letterSpacing: -0.2,
   color: Colors.white,
 );
+
+/// Runs on by [dt] and closes a quarter of the gap to [told] every ~40 ms,
+/// never going back. A seek (far off) is taken at once.
+@visibleForTesting
+Duration steadyClock(Duration shown, Duration dt, Duration told) {
+  final next = shown + dt;
+  final off = (told - next).inMicroseconds;
+  if (off.abs() > 250000) return told;
+  final k = 1 - math.exp(-dt.inMicroseconds / 150000);
+  final us = (next.inMicroseconds + off * k).round();
+  // The player a little behind what's shown (a seek lands just before
+  // where it was asked): hold still until it catches up. The upper bound
+  // below the lower one made clamp throw on every frame, and the lyrics
+  // stood still until reopened.
+  final hi = math.max(shown.inMicroseconds, told.inMicroseconds + 60000);
+  return Duration(microseconds: us.clamp(shown.inMicroseconds, hi));
+}
 
 class _Lines extends ConsumerStatefulWidget {
   const _Lines({required this.lyrics, this.translation});
@@ -95,18 +118,32 @@ class _Lines extends ConsumerStatefulWidget {
   ConsumerState<_Lines> createState() => _LinesState();
 }
 
-class _LinesState extends ConsumerState<_Lines>
-    with SlowTickerProviderStateMixin {
+class _LinesState extends ConsumerState<_Lines> with TickerProviderStateMixin {
   final _scroll = ScrollController();
   late List<GlobalKey> _keys = _makeKeys();
 
-  /// Position interpolated every frame: the player only reports a few times
-  /// a second, which would make the word fill step instead of flow.
+  /// Position drawn this frame. The light moving over a word is the one
+  /// thing here that has to keep step with the display (a 30 fps clock made
+  /// it step), so this ticks on every refresh, but only while music plays.
   final _smooth = ValueNotifier(Duration.zero);
   late final Ticker _ticker;
   Duration _basePos = Duration.zero;
   final _sinceBase = Stopwatch();
   bool _playing = false;
+
+  /// The song's time as drawn. The player's reports arrive late and
+  /// uneven; jumping to each one made the light twitch back and forth.
+  /// This runs on by the frame and eases towards what was told.
+  Duration _shown = Duration.zero;
+  Duration _lastTick = Duration.zero;
+
+  /// Scrolling that follows the song: a spring that keeps its speed when
+  /// the next line comes before it has settled (an ease restarted from
+  /// standstill at every line).
+  late final Ticker _scroller;
+  double? _scrollTarget;
+  double _scrollVelocity = 0;
+  Duration _lastScroll = Duration.zero;
 
   int _index = -2;
   DateTime _manualUntil = DateTime(0);
@@ -121,20 +158,75 @@ class _LinesState extends ConsumerState<_Lines>
   void initState() {
     super.initState();
     _basePos = ref.read(positionProvider).value ?? Duration.zero;
+    _shown = _basePos;
     _sinceBase.start();
     _ticker = createTicker(_tick);
+    _scroller = createTicker(_stepScroll);
   }
 
-  void _tick(Duration _) {
-    final pos = _playing ? _basePos + _sinceBase.elapsed : _basePos;
+  void _tick(Duration elapsed) {
+    // A restarted ticker counts from zero again.
+    final dt = elapsed >= _lastTick ? elapsed - _lastTick : Duration.zero;
+    _lastTick = elapsed;
+    final told = _playing ? _basePos + _sinceBase.elapsed : _basePos;
+    _shown = _playing ? steadyClock(_shown, dt, told) : told;
     // Reading lags behind hearing: light a word a touch early.
     final shown =
-        pos + Duration(milliseconds: 150 + _offsetMs) - widget.lyrics.shift;
-    _smooth.value = shown;
+        _shown + Duration(milliseconds: 150 + _offsetMs) - widget.lyrics.shift;
     final i = widget.lyrics.lineAt(shown);
-    if (i != _index) {
+    final moved = i != _index;
+    // Redraw only while something on the sung line moves: between words,
+    // after the last one has settled, or in a pause, the picture stays
+    // the same and the window needn't be drawn again every frame.
+    if (moved || !_playing || _moving(i, shown)) _smooth.value = shown;
+    if (moved) {
       setState(() => _index = i);
       _follow(i);
+    }
+  }
+
+  /// Whether the line [i] looks different from one frame to the next at
+  /// [t]: a word lit, lifted or settling, or the line just begun.
+  bool _moving(int i, Duration t) {
+    if (i < 0) return false;
+    final lyrics = widget.lyrics;
+    if (t - lyrics.lines[i].time < const Duration(milliseconds: 500)) {
+      return true;
+    }
+    for (final w in lyrics.wordsOf(i)) {
+      if (t >= w.start - const Duration(milliseconds: 300) &&
+          t <= w.end + const Duration(milliseconds: 900)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// One step of the follow spring (critically damped, exact at any frame
+  /// rate, so a slow frame can't throw it).
+  void _stepScroll(Duration elapsed) {
+    final target = _scrollTarget;
+    if (target == null || !_scroll.hasClients) {
+      _scroller.stop();
+      return;
+    }
+    final dt = ((elapsed - _lastScroll).inMicroseconds / 1e6).clamp(0.0, 0.05);
+    _lastScroll = elapsed;
+    const w = 9.0; // settles in about half a second
+    final pos = _scroll.position;
+    final x0 = pos.pixels - target;
+    final v0 = _scrollVelocity;
+    final e = math.exp(-w * dt);
+    final c = v0 + w * x0;
+    final x = (x0 + c * dt) * e;
+    _scrollVelocity = (v0 - w * c * dt) * e;
+    final to = (target + x).clamp(pos.minScrollExtent, pos.maxScrollExtent);
+    _scroll.jumpTo(to);
+    if (x.abs() < 0.5 && _scrollVelocity.abs() < 4) {
+      _scroll.jumpTo(target.clamp(pos.minScrollExtent, pos.maxScrollExtent));
+      _scrollTarget = null;
+      _scrollVelocity = 0;
+      _scroller.stop();
     }
   }
 
@@ -150,6 +242,7 @@ class _LinesState extends ConsumerState<_Lines>
   @override
   void dispose() {
     _ticker.dispose();
+    _scroller.dispose();
     _scroll.dispose();
     _smooth.dispose();
     super.dispose();
@@ -158,14 +251,15 @@ class _LinesState extends ConsumerState<_Lines>
   void _follow(int index) {
     if (index < 0 || DateTime.now().isBefore(_manualUntil)) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ctx = _keys[index].currentContext;
-      if (ctx == null || !mounted) return;
-      Scrollable.ensureVisible(
-        ctx,
-        alignment: 0.35,
-        duration: const Duration(milliseconds: 750),
-        curve: Curves.easeOutQuart,
-      );
+      final ro = _keys[index].currentContext?.findRenderObject();
+      if (ro == null || !mounted || !_scroll.hasClients) return;
+      final viewport = RenderAbstractViewport.maybeOf(ro);
+      if (viewport == null) return;
+      _scrollTarget = viewport.getOffsetToReveal(ro, 0.35).offset;
+      if (!_scroller.isActive) {
+        _lastScroll = Duration.zero;
+        _scroller.start();
+      }
     });
   }
 
@@ -180,11 +274,13 @@ class _LinesState extends ConsumerState<_Lines>
         ..reset()
         ..start();
       // Paused (the clock is off): a seek still moves the highlight.
+      if (!_playing) _shown = p;
       if (!_ticker.isActive) _tick(Duration.zero);
     });
     _playing = ref.watch(playingProvider).value ?? false;
     // Words only move while the music does.
     if (_playing && !_ticker.isActive) {
+      _lastTick = Duration.zero;
       _ticker.start();
     } else if (!_playing && _ticker.isActive) {
       _ticker.stop();
@@ -196,10 +292,19 @@ class _LinesState extends ConsumerState<_Lines>
     _offsetMs = settings.lyricsOffsetMs;
 
     final lyrics = widget.lyrics;
+    final tint = Color.lerp(
+      ref.watch(currentColorsProvider).accent,
+      Colors.white,
+      0.8,
+    )!;
 
     return NotificationListener<UserScrollNotification>(
       onNotification: (_) {
+        // A finger on the lyrics: the spring lets go at once.
         _manualUntil = DateTime.now().add(const Duration(seconds: 3));
+        _scrollTarget = null;
+        _scrollVelocity = 0;
+        _scroller.stop();
         return false;
       },
       child: ShaderMask(
@@ -239,6 +344,7 @@ class _LinesState extends ConsumerState<_Lines>
                         current: _index,
                         position: _smooth,
                         settings: settings,
+                        tint: tint,
                         translation: widget.translation?[i],
                       ),
                     ),
@@ -259,6 +365,7 @@ class _Line extends StatelessWidget {
     required this.current,
     required this.position,
     required this.settings,
+    required this.tint,
     this.translation,
   });
 
@@ -268,6 +375,9 @@ class _Line extends StatelessWidget {
   final ValueListenable<Duration> position;
   final AppSettings settings;
   final String? translation;
+
+  /// Colour of lines not being sung: the cover's, nearly white.
+  final Color tint;
 
   /// The line with its translation in small type underneath.
   Widget _withTranslation(BuildContext context, Widget line, bool center) {
@@ -319,52 +429,56 @@ class _Line extends StatelessWidget {
     }
 
     final isCurrent = index == current;
-    // Further lines are dimmer; every line stays sharp, so the song reads
-    // as one piece (blurring only the nearest lines tore it in two).
-    final opacity = isCurrent ? 1.0 : (index < current ? 0.3 : 0.48);
+    final past = index < current;
+    // Lines fade with their distance from the one being sung, the same
+    // above and below; every line stays sharp, so the song reads as one
+    // piece (blurring only the nearest lines tore it in two).
+    final far = current < 0 ? 3 : (index - current).abs();
+    final shade = (_Word.dimAlpha - 0.055 * far).clamp(0.16, _Word.dimAlpha);
+    final opacity = isCurrent ? 1.0 : shade;
+    // Brightness of sung and unsung words. Every line is drawn the same
+    // way and only these two numbers glide, so a line becoming the current
+    // one (or leaving it) changes smoothly: it used to swap plain text for
+    // the lit words and jump.
+    final (lit, dim) = isCurrent ? (1.0, shade) : (shade, shade);
 
-    final Widget content = text.isEmpty
-        ? _Dots(active: isCurrent, center: center)
+    final Widget dimmed = text.isEmpty
+        ? AnimatedOpacity(
+            opacity: opacity,
+            duration: const Duration(milliseconds: 450),
+            child: _Dots(active: isCurrent, center: center),
+          )
         : _withTranslation(
             context,
-            isCurrent
-                // Its own layer: it repaints every frame, the rest of the
-                // song doesn't have to.
-                ? RepaintBoundary(
-                    child: ValueListenableBuilder<Duration>(
-                      valueListenable: position,
-                      builder: (_, pos, _) => _SungLine(
-                        words: lyrics.wordsOf(index),
-                        lineStart: lyrics.lines[index].time,
-                        position: pos,
-                        settings: settings,
-                      ),
-                    ),
-                  )
-                // Dimmed through its colour, not a see-through layer: a
-                // song has ~100 lines, each an offscreen layer before.
-                : AnimatedDefaultTextStyle(
-                    // On top of the size and font set around the lyrics.
-                    style: DefaultTextStyle.of(context).style.merge(
-                      _lineStyle.copyWith(
-                        color: Colors.white.withValues(alpha: opacity),
-                      ),
-                    ),
-                    duration: const Duration(milliseconds: 450),
-                    child: Text(text, textAlign: align),
-                  ),
+            TweenAnimationBuilder<Offset>(
+              tween: Tween(end: Offset(lit, dim)),
+              duration: const Duration(milliseconds: 450),
+              curve: Curves.easeOutCubic,
+              builder: (context, v, _) {
+                Widget sung(Duration? pos) => _SungLine(
+                  words: lyrics.wordsOf(index),
+                  lineStart: lyrics.lines[index].time,
+                  position: pos,
+                  done: past,
+                  lit: v.dx,
+                  dim: v.dy,
+                  tint: tint,
+                  settings: settings,
+                );
+                return isCurrent
+                    // Its own layer: it repaints every frame, the rest of
+                    // the song doesn't have to.
+                    ? RepaintBoundary(
+                        child: ValueListenableBuilder<Duration>(
+                          valueListenable: position,
+                          builder: (_, pos, _) => sung(pos),
+                        ),
+                      )
+                    : sung(null);
+              },
+            ),
             center,
           );
-
-    // Only the line being sung fades as a whole (it hands over to plain
-    // text, so there is nothing to tint); the rest are tinted above.
-    final dimmed = isCurrent || text.isEmpty
-        ? AnimatedOpacity(
-            opacity: text.isEmpty ? opacity : 1,
-            duration: const Duration(milliseconds: 450),
-            child: content,
-          )
-        : content;
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 11),
@@ -424,22 +538,63 @@ class _SungLine extends StatelessWidget {
     required this.words,
     required this.lineStart,
     required this.position,
+    required this.done,
+    required this.lit,
+    required this.dim,
+    required this.tint,
     required this.settings,
   });
 
   final List<LyricWord> words;
   final Duration lineStart;
-  final Duration position;
+
+  /// Where the song is, for the line being sung; null for the others,
+  /// which are all sung ([done]) or all ahead.
+  final Duration? position;
+  final bool done;
+  final double lit;
+  final double dim;
+  final Color tint;
   final AppSettings settings;
+
+  /// A word held this long, of 3 letters or more and not rushed through
+  /// them, lights letter by letter: each rises as the light reaches it and
+  /// settles again behind it. A quicker word bobs as a whole, less the
+  /// quicker it is (short words at full height only trembled).
+  static const _held = 750;
+
+  static bool _isHeld(LyricWord w) {
+    final time = (w.end - w.start).inMilliseconds;
+    final letters = w.text.trim().characters.length;
+    return time >= _held && letters >= 3 && time >= letters * 90;
+  }
+
+  /// How far a quick word is up at [pos], 0 to 1.
+  static double _bob(LyricWord w, Duration pos) {
+    final time = (w.end - w.start).inMilliseconds;
+    final since = (pos - w.start).inMilliseconds.toDouble();
+    if (time <= 0 || since <= 0 || since >= time) return 0;
+    return math.sin(since / time * math.pi) * math.min(time / 260, 1.0);
+  }
 
   @override
   Widget build(BuildContext context) {
     final size = _size(context);
+    final pos = position;
     // "Line" style: everything lights together, fading in over 300 ms.
-    final lineProgress = ((position - lineStart).inMilliseconds / 300).clamp(
-      0.0,
-      1.0,
-    );
+    final lineProgress = pos == null
+        ? (done ? 1.0 : 0.0)
+        : ((pos - lineStart).inMilliseconds / 300).clamp(0.0, 1.0);
+    final style = settings.lyricsStyle;
+    final lift =
+        settings.lyricsLift &&
+        style != LyricsStyle.line &&
+        style != LyricsStyle.rise;
+    // Letters move one by one: in a held word, or in every word for "wave".
+    bool letters(LyricWord w) =>
+        pos != null &&
+        w.end > w.start &&
+        (style == LyricsStyle.wave || (lift && _isHeld(w)));
     return Wrap(
       spacing: size * 0.26,
       alignment: settings.lyricsAlign == LyricsAlign.center
@@ -451,7 +606,20 @@ class _SungLine extends StatelessWidget {
             text: w.text,
             progress: settings.lyricsStyle == LyricsStyle.line
                 ? lineProgress
-                : w.progressAt(position),
+                : pos == null
+                ? (done ? 1.0 : 0.0)
+                : w.progressAt(pos),
+            up: lift && pos != null && !letters(w) ? _bob(w, pos) : 0,
+            held: letters(w)
+                ? (
+                    since: (pos! - w.start).inMilliseconds.toDouble(),
+                    time: (w.end - w.start).inMilliseconds.toDouble(),
+                  )
+                : null,
+            current: pos != null,
+            lit: lit,
+            dim: dim,
+            tint: tint,
             settings: settings,
           ),
       ],
@@ -459,85 +627,213 @@ class _SungLine extends StatelessWidget {
   }
 }
 
+/// Where the letters of a word stand, measured once.
+class _Layout {
+  _Layout(this.width, this.height, this.letters);
+  final double width;
+  final double height;
+
+  /// Each letter with its left edge and its centre.
+  final List<(String, double, double)> letters;
+}
+
 class _Word extends StatelessWidget {
   const _Word({
     required this.text,
     required this.progress,
+    required this.up,
+    required this.held,
+    required this.current,
+    required this.lit,
+    required this.dim,
+    required this.tint,
     required this.settings,
   });
 
   final String text;
   final double progress;
+
+  /// How far a quick word is lifted while sung, 0 to 1.
+  final double up;
+
+  /// A held word's time: ms since it began and how long it lasts.
+  final ({double since, double time})? held;
+
+  /// On the line being sung (only there do "focus" and "rise" hold words
+  /// back).
+  final bool current;
+
+  /// Alpha of its unsung part, and how far its sung part is from that
+  /// towards white (1 on the line being sung).
+  final double lit;
+  final double dim;
+
+  /// Colour of the unsung words: the cover's, nearly white.
+  final Color tint;
   final AppSettings settings;
 
-  static const _edge = 0.2; // soft edge of the light sweep
+  /// Word layouts, measured once: the sung line rebuilds every frame.
+  static final _layouts = <(String, TextStyle, TextScaler), _Layout>{};
 
-  /// Word widths, measured once: the sung line rebuilds every frame.
-  static final _widths = <(String, TextStyle, TextScaler), double>{};
-
-  static double _wordWidth(String text, TextStyle style, TextScaler scaler) {
+  static _Layout _layout(String text, TextStyle style, TextScaler scaler) {
     final key = (text, style, scaler);
-    final known = _widths[key];
+    final known = _layouts[key];
     if (known != null) return known;
-    if (_widths.length > 400) _widths.clear();
+    if (_layouts.length > 400) _layouts.clear();
     final painter = TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: TextDirection.ltr,
       textScaler: scaler,
     )..layout();
-    final w = painter.width;
+    final letters = <(String, double, double)>[];
+    var at = 0;
+    for (final c in text.characters) {
+      final boxes = painter.getBoxesForSelection(
+        TextSelection(baseOffset: at, extentOffset: at + c.length),
+      );
+      at += c.length;
+      if (boxes.isEmpty) continue;
+      final b = boxes.first;
+      letters.add((c, b.left, (b.left + b.right) / 2));
+    }
+    final l = _Layout(painter.width, painter.height, letters);
     painter.dispose();
-    return _widths[key] = w;
+    return _layouts[key] = l;
   }
 
-  static const _dimAlpha = 0.34;
+  static double _smooth(double x) {
+    final t = x.clamp(0.0, 1.0);
+    return t * t * (3 - 2 * t);
+  }
+
+  static const dimAlpha = 0.43;
 
   @override
   Widget build(BuildContext context) {
     final style = settings.lyricsStyle;
     final singing = progress > 0 && progress < 1;
-    final lift = settings.lyricsLift && singing && style != LyricsStyle.line
-        ? math.sin(progress * math.pi)
-        : 0.0;
+    final size = _size(context);
+    final dimC = tint.withValues(alpha: dim);
+    final litC = Color.lerp(
+      dimC,
+      Colors.white,
+      dim >= 1 ? 1 : ((lit - dim) / (1 - dim)).clamp(0.0, 1.0),
+    )!;
+    final base = DefaultTextStyle.of(context).style.merge(_lineStyle);
+    final layout = _layout(text, base, MediaQuery.textScalerOf(context));
+    final width = math.max(layout.width, 1.0);
 
-    // Text painted with a horizontal mask: bright where sung, dim after.
-    Widget masked(double alphaScale) {
-      final dim = Colors.white.withValues(alpha: _dimAlpha * alphaScale);
-      final lit = Colors.white.withValues(alpha: alphaScale);
-      if (style == LyricsStyle.sweep) {
-        final p = -_edge + progress * (1 + 2 * _edge);
-        // The gradient paints the letters themselves, not the text's box:
-        // tails of у, д, р reach below the box and a mask over the box
-        // left them bright white.
-        final base = DefaultTextStyle.of(context).style.merge(_lineStyle);
-        final width = _wordWidth(text, base, MediaQuery.textScalerOf(context));
-        final paint = Paint()
-          ..shader = LinearGradient(
-            colors: [lit, lit, dim, dim],
-            stops: [
-              0,
-              (p - _edge).clamp(0.0, 1.0),
-              (p + _edge).clamp(0.0, 1.0),
-              1,
-            ],
-          ).createShader(Rect.fromLTWH(0, 0, math.max(width, 1), 1));
+    // Text whose left edge stands [x] into the word: bright where sung,
+    // dim after, with a soft edge about a letter wide. Laid out once in
+    // two flat colours; while the light crosses it only a mask over the
+    // bright copy moves. A gradient in the text's own style made a new
+    // style every frame, and the word (each letter, in a held one) was
+    // shaped again 60 times a second. The mask's gradient runs sideways
+    // and holds its ends, so tails of у, д, р below the box follow it.
+    Widget paint(String s, double x) {
+      final flat = _lineStyle.copyWith(color: progress >= 1 ? litC : dimC);
+      if (progress <= 0 || progress >= 1) return Text(s, style: flat);
+      if (style != LyricsStyle.sweep && style != LyricsStyle.wave) {
+        // pop / line: the whole word fades from dim to lit.
+        final t = style == LyricsStyle.pop
+            ? (progress * 3).clamp(0.0, 1.0)
+            : progress;
         return Text(
-          text,
-          style: TextStyle(
-            height: _lineStyle.height,
-            fontWeight: _lineStyle.fontWeight,
-            letterSpacing: _lineStyle.letterSpacing,
-            foreground: paint,
-          ),
+          s,
+          style: _lineStyle.copyWith(color: Color.lerp(dimC, litC, t)),
         );
       }
-      // pop / line: the whole word fades from dim to lit.
-      final t = style == LyricsStyle.pop
-          ? (progress * 3).clamp(0.0, 1.0)
-          : progress;
-      return Text(
-        text,
-        style: _lineStyle.copyWith(color: Color.lerp(dim, lit, t)),
+      final soft = (width * 0.1).clamp(size * 0.1, size * 0.45);
+      final at = progress * (width + 2 * soft) - soft;
+      return Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Text(s, style: _lineStyle.copyWith(color: dimC)),
+          ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (_) => LinearGradient(
+              colors: const [
+                Colors.white,
+                Colors.white,
+                Colors.transparent,
+                Colors.transparent,
+              ],
+              stops: [
+                0,
+                ((at - soft) / width).clamp(0.0, 1.0),
+                ((at + soft) / width).clamp(0.0, 1.0),
+                1,
+              ],
+            ).createShader(Rect.fromLTWH(-x, 0, width, 1)),
+            child: Text(s, style: _lineStyle.copyWith(color: litC)),
+          ),
+        ],
+      );
+    }
+
+    final h = held;
+    if (h != null) {
+      // Letter by letter, each where the word's own layout put it, so the
+      // spacing between them stays the font's.
+      return SizedBox(
+        width: layout.width,
+        height: layout.height,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            for (final (c, left, centre) in layout.letters)
+              Positioned(
+                left: left,
+                top: 0,
+                child: Builder(
+                  builder: (_) {
+                    // When the light reaches this letter.
+                    final t = centre / width * h.time;
+                    final rise = _smooth(
+                      (h.since - math.max(t - 180, 0)) / 260,
+                    );
+                    final u = rise * (1 - _smooth((h.since - t - 120) / 580));
+                    return Transform.translate(
+                      offset: Offset(0, -size * 0.12 * u),
+                      child: Transform.scale(
+                        scale: 1 + 0.03 * u,
+                        child: paint(c, left),
+                      ),
+                    );
+                  },
+                ),
+              ),
+          ],
+        ),
+      );
+    }
+
+    // Focus: out of focus until sung, sharp within the first third of it.
+    if (style == LyricsStyle.focus && current) {
+      final sharp = _smooth(progress * 3);
+      final blur = size * 0.09 * (1 - sharp);
+      final word = paint(text, 0);
+      return Transform.scale(
+        scale: 0.97 + 0.03 * sharp,
+        child: blur < 0.2
+            ? word
+            : ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+                child: word,
+              ),
+      );
+    }
+
+    // Rise: waits lower and faint, springs up into place as it's sung.
+    if (style == LyricsStyle.rise && current) {
+      final t = (progress * 2.5).clamp(0.0, 1.0);
+      final k = Curves.easeOutBack.transform(t);
+      return Opacity(
+        opacity: 0.35 + 0.65 * t,
+        child: Transform.translate(
+          offset: Offset(0, size * 0.28 * (1 - k)),
+          child: paint(text, 0),
+        ),
       );
     }
 
@@ -545,45 +841,11 @@ class _Word extends StatelessWidget {
     final pop = style == LyricsStyle.pop && singing
         ? 1 + 0.08 * math.sin((progress * 3).clamp(0.0, 1.0) * math.pi)
         : 1.0;
-
-    // A blurred text shadow per word, every frame: on phones and PCs
-    // without strong graphics only a soft, small one.
-    final glow =
-        settings.lyricsGlow * (progress > 0 ? 1 : 0) * (lightEffects ? 0.6 : 1);
     return Transform.translate(
-      offset: Offset(0, -3 * lift),
+      offset: Offset(0, -size * 0.1 * up),
       child: Transform.scale(
-        scale: pop,
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            // Glow: the word's own soft shadow, rising as it's sung. (A
-            // separate blurred layer per word cost a blur pass each, every
-            // frame.)
-            if (glow > 0.02)
-              Positioned.fill(
-                child: Text(
-                  text,
-                  style: _lineStyle.copyWith(
-                    color: Colors.transparent,
-                    shadows: [
-                      Shadow(
-                        color: Colors.white.withValues(
-                          alpha:
-                              (glow *
-                                      (0.5 + 0.4 * lift) *
-                                      (progress * 2.5).clamp(0.0, 1.0))
-                                  .clamp(0.0, 1.0),
-                        ),
-                        blurRadius: lightEffects ? 8 : 14 + 10 * lift,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            masked(1),
-          ],
-        ),
+        scale: pop * (1 + 0.018 * up),
+        child: paint(text, 0),
       ),
     );
   }
@@ -718,6 +980,7 @@ class _LyricsPreviewState extends State<LyricsPreview>
                   current: current,
                   position: notifier,
                   settings: widget.settings,
+                  tint: const Color(0xFFEDEDF2),
                 ),
             ],
           );

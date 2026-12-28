@@ -1,3 +1,5 @@
+import 'segue_sheet.dart';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -11,16 +13,9 @@ import 'package:segue_core/l10n.dart';
 /// "Support the author": the bank QR codes (Kyrgyzstan), Boosty from
 /// anywhere, and a star on GitHub. The codes are bundled, so the sheet
 /// works offline.
-Future<void> showSupportSheet(BuildContext context) => showModalBottomSheet(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  backgroundColor: SegueColors.surface,
-  showDragHandle: true,
-  constraints: const BoxConstraints(maxWidth: 520),
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-  ),
+Future<void> showSupportSheet(BuildContext context) => showSegueSheet(
+  context,
+  maxWidth: 520,
   builder: (_) => const _SupportSheet(),
 );
 
@@ -47,16 +42,13 @@ class _SupportSheet extends StatelessWidget {
               size: 34,
             ),
             const SizedBox(height: 8),
-            Text(
-              'Поддержать Segue'.tr,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-            ),
+            Text('Поддержать Segue'.tr, style: SegueText.sheet),
             const SizedBox(height: 6),
             Text(
               'Segue бесплатный, без рекламы и подписок. Если он тебе нравится, можно поддержать автора — это помогает делать его дальше.'
                   .tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: SegueColors.textDim, height: 1.4),
+              style: TextStyle(color: SegueColors.textDim, height: 1.4),
             ),
             const SizedBox(height: 18),
             Row(
@@ -75,7 +67,7 @@ class _SupportSheet extends StatelessWidget {
                   : 'Кыргызстан: отсканируй телефоном в приложении банка (ELQR)'
                         .tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: SegueColors.textDim, fontSize: 13),
+              style: TextStyle(color: SegueColors.textDim, fontSize: 13),
             ),
             const SizedBox(height: 18),
             SizedBox(
@@ -119,7 +111,7 @@ class _SupportSheet extends StatelessWidget {
             Text(
               'Спасибо! Даже звезда на GitHub помогает другим найти Segue.'.tr,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: SegueColors.textDim, fontSize: 13),
+              style: TextStyle(color: SegueColors.textDim, fontSize: 13),
             ),
           ],
         ),
@@ -161,7 +153,7 @@ class _Qr extends StatelessWidget {
                 const SizedBox(height: 4),
                 Text(
                   name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: SegueColors.ink,
                     fontWeight: FontWeight.w700,
                     fontSize: 13,

@@ -67,7 +67,8 @@ class _RadiosState extends ConsumerState<_Radios> {
                 child: AnimatedContainer(
                   duration: SegueMotion.fast,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
+                  decoration: surface(
+                    context,
                     color: on
                         ? accent.withValues(alpha: 0.22)
                         : Colors.white.withValues(alpha: 0.07),
@@ -232,7 +233,7 @@ class _Shelf extends ConsumerWidget {
                         t.artist,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: SegueColors.textDim,
                           fontSize: 13,
                         ),
@@ -267,7 +268,8 @@ class _MoreCard extends StatelessWidget {
             Container(
               width: 148,
               height: 148,
-              decoration: BoxDecoration(
+              decoration: surface(
+                context,
                 color: SegueColors.surfaceHigh,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: SegueColors.line),
@@ -276,7 +278,7 @@ class _MoreCard extends StatelessWidget {
               child: Container(
                 width: 56,
                 height: 56,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: SegueColors.surface,
                   shape: BoxShape.circle,
                 ),
@@ -333,7 +335,8 @@ class _MixesState extends ConsumerState<_Mixes> {
                         duration: SegueMotion.medium,
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(
+                        decoration: surface(
+                          context,
                           color: i == _theme
                               ? accent.withValues(alpha: 0.2)
                               : Colors.white.withValues(alpha: 0.06),
@@ -361,7 +364,7 @@ class _MixesState extends ConsumerState<_Mixes> {
             error: (_, _) => Center(
               child: Text(
                 'Подборки сейчас недоступны'.tr,
-                style: const TextStyle(color: SegueColors.textDim),
+                style: TextStyle(color: SegueColors.textDim),
               ),
             ),
             data: (list) => HScroll(
@@ -398,7 +401,7 @@ class _MixesState extends ConsumerState<_Mixes> {
                             Text(
                               tracksLabel(m.count),
                               maxLines: 1,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: SegueColors.textDim,
                                 fontSize: 13,
                               ),
@@ -457,7 +460,8 @@ class _ChartsState extends ConsumerState<_Charts> {
                         duration: SegueMotion.medium,
                         padding: const EdgeInsets.symmetric(horizontal: 14),
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(
+                        decoration: surface(
+                          context,
                           color: g.key == _genre
                               ? accent.withValues(alpha: 0.2)
                               : Colors.white.withValues(alpha: 0.06),
@@ -504,7 +508,7 @@ class _ChartsState extends ConsumerState<_Charts> {
                         child: Text(
                           '${i + 1}',
                           textAlign: TextAlign.center,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: SegueColors.textDim,
                             fontWeight: FontWeight.w800,
                           ),

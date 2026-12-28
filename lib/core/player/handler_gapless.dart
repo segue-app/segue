@@ -47,7 +47,10 @@ extension HandlerGapless on SegueAudioHandler {
           ? StreamInfo(Uri.file(local), duration: next.duration)
           : await _resolve(next);
       if (!stillSame()) return;
-      final uri = await SegueAudioHandler._playableUri(info);
+      final uri = await SegueAudioHandler._playableUri(
+        info,
+        fresh: _freshFile(next),
+      );
       final trim = trimFor?.call(next);
       var start = trim?.start;
       var end = trim?.end;

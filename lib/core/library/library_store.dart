@@ -280,13 +280,15 @@ class LibraryStore {
             [ns, e.key, jsonEncode(e.value), at++],
           );
         }
+        // Only once it's all in kv: a failure (a full disk) keeps the
+        // old copy for the next launch instead of losing it.
+        _db.execute('DELETE FROM meta WHERE key = ?', [meta]);
         _db.execute('COMMIT');
       } catch (_) {
         try {
           _db.execute('ROLLBACK');
         } catch (_) {}
       }
-      _db.execute('DELETE FROM meta WHERE key = ?', [meta]);
     }
   }
 
@@ -405,6 +407,16 @@ class LibraryStore {
       Track.fromJson(jsonDecode(r['json'] as String) as Map<String, dynamic>),
   ];
 
+  /// Imported songs with no cover at all (Spotify export files carry only
+  /// names): until played they'd show a blank square.
+  List<Track> tracksWithoutArtwork() => [
+    for (final r in _db.select(
+      "SELECT json FROM tracks WHERE key LIKE 'match:%' AND "
+      "json_extract(json, '\$.artworkUrl') IS NULL",
+    ))
+      Track.fromJson(jsonDecode(r['json'] as String) as Map<String, dynamic>),
+  ];
+
   /// Tracks whose artist starts with [prefix] (repairs).
   List<Track> tracksWithArtistPrefix(String prefix) => [
     for (final r in _db.select(
@@ -479,7 +491,38 @@ class LibraryStore {
     'notchIsland',
     'desktopWidget',
     'offlineCache',
+    // How much this device's graphics can draw.
+    'effects',
+    'haptics',
+    'alwaysOnTop',
+    'netProxy',
   };
+
+  /// The look (panels, colours, backgrounds, motion): shared only while
+  /// [lookShared] is on, so a phone can stay plain while the Mac has
+  /// glass. Accent, font, lyrics and sound stay shared regardless.
+  static const lookPrefs = {
+    'skin',
+    'palette',
+    'coverWallpaper',
+    'glassRefraction',
+    'glassLens',
+    'glassFrost',
+    'glass',
+    'backdrop',
+    'backdropSpeed',
+    'backdropIntensity',
+    'playerStyle',
+    'wavyProgress',
+    'reduceMotion',
+  };
+
+  /// This device takes the look of the others (and gives them its own).
+  bool get lookShared => getMeta('look_shared') != '0';
+  set lookShared(bool v) => setMeta('look_shared', v ? '1' : '0');
+
+  /// Appearance keys that stay on this device.
+  Set<String> get _ownKeys => {...devicePrefs, if (!lookShared) ...lookPrefs};
 
   final _prefsChanges = StreamController<void>.broadcast();
 
@@ -518,7 +561,8 @@ class LibraryStore {
           (jsonDecode(raw) as Map).cast<String, dynamic>(),
         );
         if (k == 'appearance') {
-          j.removeWhere((key, _) => devicePrefs.contains(key));
+          final own = _ownKeys;
+          j.removeWhere((key, _) => own.contains(key));
         }
         out[k] = j;
       } catch (e) {
@@ -540,8 +584,12 @@ class LibraryStore {
       if (k == 'appearance') {
         try {
           final mine = jsonDecode(getMeta(k) ?? '{}') as Map;
-          for (final d in devicePrefs) {
-            if (mine.containsKey(d)) merged[d] = mine[d];
+          for (final d in _ownKeys) {
+            if (mine.containsKey(d)) {
+              merged[d] = mine[d];
+            } else {
+              merged.remove(d);
+            }
           }
         } catch (e) {
           debugPrint('prefs: unreadable: $e');

@@ -31,13 +31,28 @@ void main() {
     expect(sig.length, const Duration(seconds: 6));
   });
 
-  test('silence and flat sound don\'t break it', () {
-    expect(ShazamSignature.of(Int16List(16000 * 3)).peakCount, 0);
-    expect(
-      () =>
-          ShazamSignature.of(Int16List.fromList(List.filled(16000 * 3, 1000))),
-      returnsNormally,
-    );
+  test('silence and flat sound give no peaks, and still a valid message', () {
+    for (final quiet in [
+      Int16List(16000 * 3),
+      // A constant offset (a DC bias): no sound at any frequency.
+      Int16List.fromList(List.filled(16000 * 3, 1000)),
+    ]) {
+      final sig = ShazamSignature.of(quiet);
+      // Nothing made up: a fingerprint of nothing has no peaks.
+      expect(sig.peakCount, 0);
+      expect(sig.length, const Duration(seconds: 3));
+      // What's sent is still well formed (Shazam answers "no match"
+      // instead of the request failing).
+      final msg = sig.encode();
+      final d = ByteData.sublistView(msg);
+      expect(d.getUint32(0, Endian.little), 0xcafe2580);
+      expect(d.getUint32(8, Endian.little), msg.length - 48);
+      expect(d.getUint32(40, Endian.little), 3 * 16000 + 3840);
+      expect(d.getUint32(4, Endian.little), getCrc32(msg.sublist(8)));
+    }
+    // And a quiet tone next to the silence still shows: the threshold
+    // isn't simply "no peaks ever".
+    expect(ShazamSignature.of(tone(440, 3)).peakCount, greaterThan(0));
   });
 
   test('the message has Shazam\'s header and a correct checksum', () {

@@ -1,9 +1,13 @@
+import 'friendly_error.dart';
+import 'segue_sheet.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import 'package:segue_core/l10n.dart';
+
 import '../../core/library/library.dart';
 import '../../core/sync/shared_playlists.dart';
 import '../theme/artwork_colors.dart';
@@ -12,16 +16,9 @@ import '../../core/sync/sync.dart';
 
 /// "Совместный плейлист": share this playlist with friends, or stop.
 Future<void> showSharedPlaylistSheet(BuildContext context, String playlistId) =>
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: SegueColors.surface,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 560),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+    showSegueSheet<void>(
+      context,
+      maxWidth: 560,
       builder: (_) => _SharedSheet(playlistId),
     );
 
@@ -58,18 +55,12 @@ class _SharedSheetState extends ConsumerState<_SharedSheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Совместный плейлист'.tr,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+                Text('Совместный плейлист'.tr, style: SegueText.sheet),
                 const SizedBox(height: 4),
                 Text(
                   'Друзья с кодом добавляют, убирают и переставляют песни: у всех один и тот же список, в любой сети.'
                       .tr,
-                  style: const TextStyle(color: SegueColors.textDim),
+                  style: TextStyle(color: SegueColors.textDim),
                 ),
                 const SizedBox(height: 18),
                 if (code == null) ...[
@@ -91,7 +82,7 @@ class _SharedSheetState extends ConsumerState<_SharedSheet> {
                               try {
                                 await shared.share(widget.playlistId);
                               } catch (e) {
-                                _error = '$e'.replaceFirst('Bad state: ', '');
+                                _error = friendlyError(e);
                               } finally {
                                 if (mounted) setState(() => _busy = false);
                               }
@@ -171,7 +162,7 @@ class _SharedSheetState extends ConsumerState<_SharedSheet> {
                   const SizedBox(height: 10),
                   Text(
                     _error!,
-                    style: const TextStyle(color: Color(0xFFFF6B81)),
+                    style: const TextStyle(color: SegueColors.danger),
                   ),
                 ],
               ],
@@ -219,11 +210,7 @@ class _JoinDialogState extends State<_JoinDialog> {
       final id = await widget.shared.join(_code.text);
       if (mounted) Navigator.pop(context, id);
     } catch (e) {
-      setState(
-        () => _error = '$e'
-            .replaceFirst('Bad state: ', '')
-            .replaceFirst('FormatException: ', ''),
-      );
+      setState(() => _error = friendlyError(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -231,8 +218,6 @@ class _JoinDialogState extends State<_JoinDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    backgroundColor: SegueColors.surface,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
     title: Text('Плейлист друга'.tr),
     content: Column(
       mainAxisSize: MainAxisSize.min,
@@ -240,7 +225,7 @@ class _JoinDialogState extends State<_JoinDialog> {
       children: [
         Text(
           'Введи код из приглашения'.tr,
-          style: const TextStyle(color: SegueColors.textDim),
+          style: TextStyle(color: SegueColors.textDim),
         ),
         const SizedBox(height: 12),
         TextField(
@@ -256,7 +241,7 @@ class _JoinDialogState extends State<_JoinDialog> {
         ),
         if (_error != null) ...[
           const SizedBox(height: 10),
-          Text(_error!, style: const TextStyle(color: Color(0xFFFF6B81))),
+          Text(_error!, style: const TextStyle(color: SegueColors.danger)),
         ],
       ],
     ),

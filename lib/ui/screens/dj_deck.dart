@@ -157,7 +157,7 @@ class _Deck extends StatelessWidget {
         if (g != null && !g.reliable)
           Text(
             'Доли нечёткие: сведём без них'.tr,
-            style: const TextStyle(color: SegueColors.textDim, fontSize: 12),
+            style: TextStyle(color: SegueColors.textDim, fontSize: 12),
           ),
       ],
     );
@@ -195,7 +195,8 @@ class _Deck extends StatelessWidget {
       builder: (context, child) => Container(
         padding: EdgeInsets.all(compact ? 12 : 18),
         clipBehavior: Clip.antiAlias, // the song sliding away stays inside
-        decoration: BoxDecoration(
+        decoration: surface(
+          context,
           color: Colors.white.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(compact ? 20 : 26),
           border: Border.all(
@@ -469,7 +470,8 @@ class _Crossfader extends StatelessWidget {
                   children: [
                     Container(
                       height: 6,
-                      decoration: BoxDecoration(
+                      decoration: surface(
+                        context,
                         borderRadius: BorderRadius.circular(3),
                         color: Colors.white.withValues(alpha: 0.1),
                       ),
@@ -526,7 +528,8 @@ class _Panel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(18, 14, 10, 8),
-    decoration: BoxDecoration(
+    decoration: surface(
+      context,
       color: Colors.white.withValues(alpha: 0.05),
       borderRadius: BorderRadius.circular(22),
     ),
@@ -547,7 +550,7 @@ class _Row extends StatelessWidget {
     title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
     subtitle: subtitle == null
         ? null
-        : Text(subtitle!, style: const TextStyle(color: SegueColors.textDim)),
+        : Text(subtitle!, style: TextStyle(color: SegueColors.textDim)),
     trailing: trailing,
   );
 }
@@ -595,7 +598,7 @@ class _AutoPanel extends StatelessWidget {
                   Expanded(
                     child: Text(
                       auto.status.value ?? '',
-                      style: const TextStyle(color: SegueColors.textDim),
+                      style: TextStyle(color: SegueColors.textDim),
                     ),
                   ),
                 ],

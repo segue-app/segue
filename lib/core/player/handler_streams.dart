@@ -119,6 +119,7 @@ extension HandlerStreams on SegueAudioHandler {
 
   Player _tailPlayer() => _tail ??= Player(
     configuration: const PlayerConfiguration(logLevel: MPVLogLevel.error),
+    platformPlayer: _engine?.call(),
   );
 
   /// Gets [track] ready to start instantly. Cheap to call often: the UI

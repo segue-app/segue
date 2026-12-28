@@ -42,7 +42,9 @@ class _WaveCardState extends ConsumerState<_WaveCard> {
     final playing = ref.watch(playingProvider).value ?? false;
     final settings = ref.watch(waveSettingsProvider);
     final accent = ref.watch(currentColorsProvider).accent;
-    final still = MediaQuery.disableAnimationsOf(context);
+    final still =
+        MediaQuery.disableAnimationsOf(context) ||
+        SkinScope.fxOf(context).still;
     return ValueListenableBuilder<String?>(
       valueListenable: player.waveTitle,
       builder: (context, wave, _) {
@@ -75,6 +77,7 @@ class _WaveCardState extends ConsumerState<_WaveCard> {
                   fit: StackFit.expand,
                   children: [
                     WaveArt(colors: colors, playing: live, animate: !still),
+                    const GlassRim(radius: 28),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(24, 22, 22, 18),
                       child: Row(
@@ -154,7 +157,8 @@ class _TuneButton extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
+        decoration: surface(
+          context,
           color: Colors.white.withValues(alpha: active ? 0.22 : 0.14),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
@@ -290,7 +294,7 @@ class _WavePlayButtonState extends State<_WavePlayButton>
                 transitionBuilder: (child, a) =>
                     ScaleTransition(scale: a, child: child),
                 child: widget.busy
-                    ? const Padding(
+                    ? Padding(
                         key: ValueKey('busy'),
                         padding: EdgeInsets.all(22),
                         child: CircularProgressIndicator(
@@ -299,7 +303,7 @@ class _WavePlayButtonState extends State<_WavePlayButton>
                         ),
                       )
                     : widget.live
-                    ? const SizedBox(
+                    ? SizedBox(
                         key: ValueKey('live'),
                         width: 26,
                         height: 24,
@@ -308,7 +312,7 @@ class _WavePlayButtonState extends State<_WavePlayButton>
                           color: SegueColors.ink,
                         ),
                       )
-                    : const Icon(
+                    : Icon(
                         Icons.play_arrow_rounded,
                         key: ValueKey('play'),
                         size: 40,
@@ -326,18 +330,7 @@ class _WavePlayButtonState extends State<_WavePlayButton>
 /// "Настроить волну": activity, character, mood and language, as in
 /// Yandex Music. A playing wave picks the new settings up right away.
 Future<void> showWaveSettings(BuildContext context) =>
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: SegueColors.surface,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 620),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (_) => const _WaveSettingsSheet(),
-    );
+    showSegueSheet<void>(context, builder: (_) => const _WaveSettingsSheet());
 
 class _WaveSettingsSheet extends ConsumerStatefulWidget {
   const _WaveSettingsSheet();
@@ -378,7 +371,7 @@ class _WaveSettingsSheetState extends ConsumerState<_WaveSettingsSheet> {
         children: [
           Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               color: SegueColors.textDim,
               fontWeight: FontWeight.w700,
               fontSize: 13,
@@ -405,7 +398,8 @@ class _WaveSettingsSheetState extends ConsumerState<_WaveSettingsSheet> {
                       horizontal: 16,
                       vertical: 10,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: surface(
+                      context,
                       color: o == value
                           ? accent
                           : Colors.white.withValues(alpha: 0.07),
@@ -435,10 +429,7 @@ class _WaveSettingsSheetState extends ConsumerState<_WaveSettingsSheet> {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    'Настроить волну'.tr,
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-                  ),
+                  child: Text('Настроить волну'.tr, style: SegueText.sheet),
                 ),
                 if (!s.isEmpty)
                   TextButton(

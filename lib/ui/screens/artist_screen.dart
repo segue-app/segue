@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/liquid_glass.dart';
+
 import '../../core/library/search_history.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -108,7 +110,7 @@ class _Body extends ConsumerWidget {
               if (a.fans > 0)
                 Text(
                   _fans(a.fans),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: SegueColors.textDim,
                     fontWeight: FontWeight.w600,
                   ),
@@ -220,7 +222,7 @@ class _Body extends ConsumerWidget {
                                 if (al.year != null) '${al.year}',
                                 _type(al.type),
                               ].join(' · '),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: SegueColors.textDim,
                                 fontSize: 12,
                               ),
@@ -357,7 +359,8 @@ class _Pill extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-        decoration: BoxDecoration(
+        decoration: surface(
+          context,
           color: filled ? color : Colors.white.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(22),
         ),

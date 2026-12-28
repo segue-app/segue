@@ -1,8 +1,25 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../theme/theme.dart';
+
+/// A light tap under the finger on phones (play, skip, like), unless
+/// switched off in the settings.
+abstract final class Haptics {
+  static bool on = true;
+  static final _phone = Platform.isAndroid || Platform.isIOS;
+
+  static void tap() {
+    if (on && _phone) HapticFeedback.lightImpact();
+  }
+
+  static void selection() {
+    if (on && _phone) HapticFeedback.selectionClick();
+  }
+}
 
 /// Shrinks slightly while pressed and springs back: makes taps feel physical.
 class PressScale extends StatefulWidget {
@@ -14,9 +31,18 @@ class PressScale extends StatefulWidget {
     this.scale = 0.94,
     this.onWarm,
     this.hoverRadius,
+    this.haptic = false,
+    this.label,
   });
 
   final Widget child;
+
+  /// What the button does, for screen readers and as a hint under the
+  /// mouse (icon-only buttons need it).
+  final String? label;
+
+  /// A light tap under the finger (phones): for play, skip and like.
+  final bool haptic;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final double scale;
@@ -69,7 +95,8 @@ class _PressScaleState extends State<PressScale> {
         child: child,
       );
     }
-    return MouseRegion(
+    final label = widget.label;
+    final button = MouseRegion(
       cursor: widget.onTap == null
           ? MouseCursor.defer
           : SystemMouseCursors.click,
@@ -83,7 +110,12 @@ class _PressScaleState extends State<PressScale> {
         },
         onTapUp: (_) => _set(false),
         onTapCancel: () => _set(false),
-        onTap: widget.onTap,
+        onTap: widget.onTap == null
+            ? null
+            : () {
+                if (widget.haptic) Haptics.tap();
+                widget.onTap!();
+              },
         onLongPress: widget.onLongPress,
         // Right click on desktop opens the same menu as a long press.
         onSecondaryTap: widget.onLongPress,
@@ -94,6 +126,19 @@ class _PressScaleState extends State<PressScale> {
           child: child,
         ),
       ),
+    );
+    return Semantics(
+      button: widget.onTap != null,
+      enabled: widget.onTap != null,
+      label: label,
+      child: label == null
+          ? button
+          : Tooltip(
+              message: label,
+              waitDuration: const Duration(milliseconds: 500),
+              excludeFromSemantics: true,
+              child: button,
+            ),
     );
   }
 }

@@ -157,7 +157,12 @@ Future<List<Color>> _extractPalette(ImageProvider provider) async {
 
 /// Colours of the track that is playing now (fallback while loading).
 final currentColorsProvider = Provider<ArtworkColors>((ref) {
-  final settings = ref.watch(settingsProvider);
+  // Only what's used here: other settings don't rebuild it.
+  final settings = ref.watch(
+    settingsProvider.select(
+      (s) => (accent: s.accent, accentFromCover: s.accentFromCover),
+    ),
+  );
   final url = ref.watch(currentTrackProvider).value?.artUri?.toString();
   final cover = url == null
       ? ArtworkColors.fallback

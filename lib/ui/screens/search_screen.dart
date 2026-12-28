@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../widgets/liquid_glass.dart';
+
 import '../widgets/net_check_sheet.dart';
 import '../../core/library/search_history.dart';
 import '../widgets/content_width.dart';
@@ -21,6 +23,7 @@ import '../widgets/artwork.dart';
 import '../../core/catalog/deezer.dart';
 
 import 'package:segue_core/track.dart';
+
 import '../../core/sources/sources.dart';
 import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
@@ -88,14 +91,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       children: [
                         Padding(
                           padding: EdgeInsets.fromLTRB(22, 22, 22, 14),
-                          child: Text(
-                            'Поиск'.tr,
-                            style: TextStyle(
-                              fontSize: 32,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -1.2,
-                            ),
-                          ),
+                          child: Text('Поиск'.tr, style: SegueText.screen),
                         ),
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -186,4 +182,3 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
     );
   }
 }
-

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'liquid_glass.dart';
+
 import 'net_check_sheet.dart';
 
 import 'package:flutter/services.dart';
@@ -114,8 +116,6 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
   Widget build(BuildContext context) {
     final service = PlaylistImporter.serviceOf(_controller.text);
     return AlertDialog(
-      backgroundColor: SegueColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       title: Text(
         'Импорт плейлиста'.tr,
         style: TextStyle(fontWeight: FontWeight.w800),
@@ -149,7 +149,8 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
                       horizontal: 10,
                       vertical: 5,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: surface(
+                      context,
                       color: s == service
                           ? SegueColors.accent.withValues(alpha: 0.2)
                           : Colors.white.withValues(alpha: 0.06),
@@ -175,7 +176,7 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
               enabled: !_busy,
               onChanged: (_) => setState(() => _error = null),
               onSubmitted: (_) => _import(),
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'https://open.spotify.com/playlist/…',
                 prefixIcon: Icon(
                   Icons.link_rounded,
@@ -194,7 +195,7 @@ class _ImportDialogState extends ConsumerState<_ImportDialog> {
                         children: [
                           Text(
                             _error!,
-                            style: const TextStyle(color: Color(0xFFFF8A80)),
+                            style: const TextStyle(color: SegueColors.danger),
                           ),
                           TextButton.icon(
                             style: TextButton.styleFrom(

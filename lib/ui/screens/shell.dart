@@ -1,14 +1,17 @@
-import 'dart:async';
+import '../widgets/friendly_error.dart';
 
-import '../../core/lights/light_devices.dart';
+import 'dart:async';
 
 import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 
 import 'now_playing_screen.dart';
 
-import '../../core/catalog/wave_settings.dart';
 import '../../core/settings/settings.dart';
+
+import 'package:segue_sources/music_source.dart';
+
+import '../widgets/match_sheet.dart';
 import '../../core/integrations/notch.dart';
 import '../../core/integrations/updater.dart';
 
@@ -16,7 +19,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/library/library.dart';
-import '../../core/player/audio_fx.dart';
 import '../../core/player/player.dart';
 import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
@@ -25,6 +27,9 @@ import '../widgets/net_check_sheet.dart';
 import '../widgets/collection.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/jam_sheet.dart';
+import '../widgets/liquid_glass.dart';
+import '../widgets/cover_wallpaper.dart';
+import '../widgets/toast.dart';
 import '../widgets/motion.dart';
 import '../widgets/nav.dart';
 import '../widgets/track_actions.dart';
@@ -41,12 +46,13 @@ import '../widgets/slow_ticker.dart';
 import 'package:segue_core/l10n.dart';
 
 import '../../core/share/track_link.dart';
+
 import 'package:segue_sources/stand_in.dart';
+
 import '../widgets/volume_slider.dart';
-import '../../core/sources/sources.dart';
-import 'package:segue_sources/youtube_source.dart';
+
 import 'package:segue_core/track.dart';
-import '../../core/lights/lights.dart';
+
 import '../../core/integrations/integrations.dart';
 
 part 'shell_nav.dart';
@@ -76,7 +82,7 @@ class _ShellState extends ConsumerState<Shell> {
 
   /// 0 Home, 1 Search, 2 Library, 3 Devices, 4 Settings.
   final _navigators = List.generate(5, (_) => GlobalKey<NavigatorState>());
-  StreamSubscription<String>? _errors;
+  StreamSubscription<({Track track, Why? why, bool stopped})>? _errors;
   StreamSubscription<String>? _handoffs;
   StreamSubscription<String>? _relayHandoffs;
   StreamSubscription<String>? _jamEvents;
@@ -91,37 +97,6 @@ class _ShellState extends ConsumerState<Shell> {
       Navigator.of(context, rootNavigator: true).popUntil((r) => r.isFirst);
       pushUnique(_navigators[_tab].currentState, route);
     };
-    // Sound settings follow the player (and are restored on launch).
-    ref.listenManual(
-      audioFxProvider,
-      (_, fx) => ref.read(playerProvider).applyFx(fx),
-      fireImmediately: true,
-    );
-    ref.listenManual(
-      settingsProvider.select((s) => s.fadeSeconds),
-      (_, v) => ref.read(playerProvider).fadeSeconds = v,
-      fireImmediately: true,
-    );
-    // The lights take the colours of the cover playing.
-    ref.listenManual(currentColorsProvider, (_, c) {
-      final lights = ref.read(lightSyncProvider);
-      if (lights == null) return;
-      Rgb rgb(Color x) => (
-        r: (x.r * 255).round(),
-        g: (x.g * 255).round(),
-        b: (x.b * 255).round(),
-      );
-      lights.palette = [rgb(c.accent), for (final p in c.palette) rgb(p)];
-    }, fireImmediately: true);
-    ref.listenManual(settingsProvider, (_, s) {
-      ref.read(playerProvider)
-        ..skipIntros = s.skipIntros
-        ..matchTempo = s.matchTempo
-        ..setNormalize(s.normalizeVolume);
-      final yt = ref.read(sourcesProvider)[SourceKind.youtube];
-      if (yt is YouTubeSource) yt.highQuality = s.highQuality;
-      ref.read(audioCacheProvider).enabled = s.offlineCache;
-    }, fireImmediately: true);
     HardwareKeyboard.instance.addHandler(_onKey);
     // MacBook notch: now playing in the colours of the cover.
     if (NotchBridge.supported) {
@@ -140,7 +115,7 @@ class _ShellState extends ConsumerState<Shell> {
       )..attach();
       _notch = notch;
       // Likes change what it shows.
-      library.changes.listen((_) => notch.refresh());
+      _notchLikes = library.changes.listen((_) => notch.refresh());
       ref.listenManual(
         currentColorsProvider,
         (_, c) => notch.accent = c.accent,
@@ -156,6 +131,13 @@ class _ShellState extends ConsumerState<Shell> {
         (_, on) => notch.setDesktopWidget(on),
         fireImmediately: true,
       );
+      ref.listenManual(settingsProvider.select((s) => s.alwaysOnTop), (
+        was,
+        on,
+      ) {
+        // Nothing to undo at launch when it was never on.
+        if (on || was != null) notch.setAlwaysOnTop(on);
+      }, fireImmediately: true);
     }
     // segue://pair links: a QR scanned with the phone's camera app.
     final links = AppLinks();
@@ -163,18 +145,7 @@ class _ShellState extends ConsumerState<Shell> {
     links.getInitialLink().then((u) {
       if (u != null) _onLink(u);
     }).ignore();
-    // Settings that came from another device: show them at once.
-    _prefsApplied = ref.read(libraryProvider).prefsApplied.stream.listen((_) {
-      ref
-        ..invalidate(settingsProvider)
-        ..invalidate(audioFxProvider)
-        ..invalidate(waveSettingsProvider);
-    });
-    // Left open for days, it still notices new releases.
-    _updateCheck = Timer.periodic(
-      const Duration(hours: 6),
-      (_) => ref.invalidate(updateProvider),
-    );
+    // (Settings reach the player, sources and lights in app/wiring.dart.)
     // A newer release on GitHub: say so once, quietly.
     ref.listenManual(updateProvider, (_, next) {
       final u = next.value;
@@ -202,24 +173,37 @@ class _ShellState extends ConsumerState<Shell> {
         );
     }, fireImmediately: true);
     final updater = ref.read(updaterProvider);
-    updater.stage.addListener(() {
-      final st = updater.stage.value;
-      if (mounted && (st == UpdateStage.failed || st == UpdateStage.done)) {
-        _toast(updater.message.value);
-      }
-    });
-    _errors = ref.read(playerProvider).errors.stream.listen((msg) {
+    _updater = updater;
+    updater.stage.addListener(_onUpdateStage);
+    _errors = ref.read(playerProvider).unplayable.stream.listen((e) {
       if (!mounted) return;
-      // A song that won't play is most often a blocked source.
+      BuildContext? c() => _navigators[_tab].currentContext;
+      // What helps: another upload of the song when this one is locked or
+      // gone, the network check when YouTube itself doesn't answer.
+      final other =
+          !e.stopped &&
+          e.track.source == SourceKind.match &&
+          e.why != null &&
+          e.why != Why.unreachable;
       _toast(
-        msg,
-        action: SnackBarAction(
-          label: 'Проверить связь'.tr,
-          onPressed: () {
-            final c = _navigators[_tab].currentContext;
-            if (c != null) showNetCheckSheet(c);
-          },
-        ),
+        e.stopped
+            ? SegueAudioHandler.stoppedText(e.why)
+            : SegueAudioHandler.unplayableText(e.track, e.why),
+        action: other
+            ? SnackBarAction(
+                label: 'Другая версия'.tr,
+                onPressed: () {
+                  final ctx = c();
+                  if (ctx != null) showMatchSheet(ctx, e.track);
+                },
+              )
+            : SnackBarAction(
+                label: 'Проверить связь'.tr,
+                onPressed: () {
+                  final ctx = c();
+                  if (ctx != null) showNetCheckSheet(ctx);
+                },
+              ),
       );
     });
     // A song played from SoundCloud because YouTube wouldn't: said once
@@ -271,6 +255,13 @@ class _ShellState extends ConsumerState<Shell> {
     key: _messenger,
     child: Scaffold(
       backgroundColor: Colors.transparent,
+      // Liquid Glass: the page goes on under the floating player and bar.
+      // Only where the glass is see-through: without the blur (phones) the
+      // page under it would only be hidden, or show through unreadable.
+      extendBody:
+          SkinScope.fxOf(context).blur &&
+          ref.watch(settingsProvider.select((s) => s.skin)) ==
+              UiSkin.liquidGlass,
       body: content,
       // In a Column so the player keeps its natural height (a bottom bar
       // is otherwise allowed to grow as tall as the screen).
@@ -286,32 +277,21 @@ class _ShellState extends ConsumerState<Shell> {
   /// wouldn't play take half a phone screen).
   void _toast(String msg, {SnackBarAction? action}) => _messenger.currentState
     ?..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        // A padding of our own drops Flutter's one above and below the
-        // text (it sat on the edges): given back here, not around the
-        // button, which has room of its own.
-        content: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Text(msg, maxLines: 2, overflow: TextOverflow.ellipsis),
-        ),
-        action: action,
-        actionOverflowThreshold: 1,
-        // With a button Flutter keeps a note until it's closed by hand:
-        // these go by themselves.
-        persist: false,
-        padding: EdgeInsetsDirectional.only(
-          start: 18,
-          end: action == null ? 18 : 6,
-        ),
-        duration: const Duration(seconds: 3),
-      ),
-    );
+    ..showSnackBar(segueToast(msg, action: action));
 
-  Timer? _updateCheck;
-  StreamSubscription<void>? _prefsApplied;
   StreamSubscription<Uri>? _links;
   NotchBridge? _notch;
+  StreamSubscription<Object?>? _notchLikes;
+  Updater? _updater;
+
+  void _onUpdateStage() {
+    final u = _updater;
+    if (u == null || !mounted) return;
+    final st = u.stage.value;
+    if (st == UpdateStage.failed || st == UpdateStage.done) {
+      _toast(u.message.value);
+    }
+  }
 
   Future<void> _onLink(Uri uri) async {
     // A friend's shared playlist (segue://playlist?c=…): join it.
@@ -321,7 +301,7 @@ class _ShellState extends ConsumerState<Shell> {
         final nav = _navigators[_tab].currentState;
         if (nav != null) unawaited(nav.push(PlaylistScreen.route(id)));
       } catch (e) {
-        _toast('$e'.replaceFirst('Bad state: ', ''));
+        _toast(friendlyError(e));
       }
       return;
     }
@@ -354,7 +334,7 @@ class _ShellState extends ConsumerState<Shell> {
         final host = await ref.read(jamProvider).join(uri.toString());
         _toast('Слушаешь вместе с {0}'.trArgs([host]));
       } catch (e) {
-        _toast('$e'.replaceFirst('Bad state: ', ''));
+        _toast(friendlyError(e));
       }
       return;
     }
@@ -369,7 +349,7 @@ class _ShellState extends ConsumerState<Shell> {
       final name = await connect.join(uri.toString());
       _toast('Готово: связано с «{0}». Музыка уже едет'.trArgs([name]));
     } catch (e) {
-      _toast('$e');
+      _toast(friendlyError(e));
     }
   }
 
@@ -434,8 +414,6 @@ class _ShellState extends ConsumerState<Shell> {
 
   @override
   void dispose() {
-    _updateCheck?.cancel();
-    _prefsApplied?.cancel();
     HardwareKeyboard.instance.removeHandler(_onKey);
     _errors?.cancel();
     _handoffs?.cancel();
@@ -443,6 +421,8 @@ class _ShellState extends ConsumerState<Shell> {
     _jamEvents?.cancel();
     _links?.cancel();
     _notch?.dispose();
+    _notchLikes?.cancel();
+    _updater?.stage.removeListener(_onUpdateStage);
     _downloadErrors?.cancel();
     _standIns?.cancel();
     super.dispose();
@@ -492,6 +472,17 @@ class _ShellState extends ConsumerState<Shell> {
   Widget build(BuildContext context) {
     final colors = ref.watch(currentColorsProvider);
     final wide = MediaQuery.sizeOf(context).width >= 900;
+    // Only what's used here: other settings don't rebuild it.
+    final settings = ref.watch(
+      settingsProvider.select(
+        (s) => (coverWallpaper: s.coverWallpaper, skin: s.skin),
+      ),
+    );
+    final wallpaper =
+        settings.skin == UiSkin.liquidGlass && settings.coverWallpaper;
+    final artUrl = wallpaper
+        ? ref.watch(currentTrackProvider).value?.artUri?.toString()
+        : null;
 
     final content = IndexedStack(
       index: _tab,
@@ -521,24 +512,33 @@ class _ShellState extends ConsumerState<Shell> {
       child: Scaffold(
         body: Stack(
           children: [
-            // Ambient glow in the colour of what's playing.
-            Positioned(
-              top: -220,
-              left: -120,
-              right: -120,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 1200),
-                height: 480,
-                decoration: BoxDecoration(
-                  gradient: RadialGradient(
-                    colors: [
-                      colors.accent.withValues(alpha: 0.16),
-                      colors.accent.withValues(alpha: 0),
-                    ],
+            if (wallpaper)
+              Positioned.fill(
+                child: CoverWallpaper(
+                  url: artUrl,
+                  // Nothing playing: the theme's own colour shows.
+                  base: artUrl == null ? SegueColors.ink : colors.background,
+                ),
+              )
+            else
+              // Ambient glow in the colour of what's playing.
+              Positioned(
+                top: -220,
+                left: -120,
+                right: -120,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 1200),
+                  height: 480,
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      colors: [
+                        colors.accent.withValues(alpha: 0.16),
+                        colors.accent.withValues(alpha: 0),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
             if (wide)
               Row(
                 children: [
@@ -580,4 +580,3 @@ List<(IconData, IconData, String)> get _items => [
   (Icons.search_rounded, Icons.search_rounded, 'Поиск'.tr),
   (Icons.library_music_rounded, Icons.library_music_outlined, 'Библиотека'.tr),
 ];
-

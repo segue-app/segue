@@ -1,6 +1,9 @@
 import 'dart:io';
 
+import '../widgets/liquid_glass.dart';
+
 import '../widgets/net_check_sheet.dart';
+import '../widgets/network_sheet.dart';
 import '../widgets/support_sheet.dart';
 import '../widgets/content_width.dart';
 
@@ -33,6 +36,7 @@ import '../widgets/sound_panel.dart';
 import '../widgets/wavy_progress.dart';
 
 import 'package:segue_core/l10n.dart';
+
 import '../../core/catalog/catalog.dart';
 import '../../core/downloads/downloads.dart';
 import '../../core/integrations/integrations.dart';
@@ -134,7 +138,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
-                  width: 300,
+                  // Wide enough that "Звук и воспроизведение" fits a line.
+                  width: 340,
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 0, 8, 32),
                     children: [
@@ -194,14 +199,7 @@ class _Heading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(6, 0, 6, 14),
-    child: Text(
-      'Настройки'.tr,
-      style: const TextStyle(
-        fontSize: 32,
-        fontWeight: FontWeight.w800,
-        letterSpacing: -1.2,
-      ),
-    ),
+    child: Text('Настройки'.tr, style: SegueText.screen),
   );
 }
 
@@ -248,17 +246,16 @@ class _CatTile extends StatelessWidget {
                   children: [
                     Text(
                       cat.title,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15.5,
-                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: SegueText.bodyLarge,
                     ),
                     const SizedBox(height: 2),
                     Text(
                       cat.hint,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: SegueColors.textDim,
                         fontSize: 12.5,
                       ),
@@ -266,10 +263,7 @@ class _CatTile extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(
-                Icons.chevron_right_rounded,
-                color: SegueColors.textDim,
-              ),
+              Icon(Icons.chevron_right_rounded, color: SegueColors.textDim),
             ],
           ),
         ),
@@ -277,4 +271,3 @@ class _CatTile extends StatelessWidget {
     ),
   );
 }
-

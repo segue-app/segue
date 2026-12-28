@@ -1,12 +1,16 @@
 import 'dart:math' as math;
 
+import 'liquid_glass.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/downloads/downloads.dart';
 import '../../core/library/library.dart';
+
 import 'package:segue_core/track.dart';
+
 import '../../core/player/player.dart';
 import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
@@ -125,13 +129,14 @@ class TrackTile extends ConsumerWidget {
                             horizontal: 6,
                             vertical: 1,
                           ),
-                          decoration: BoxDecoration(
+                          decoration: surface(
+                            context,
                             color: Colors.white.withValues(alpha: 0.07),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
                             sourceLabel!,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: SegueColors.textDim,
                               fontSize: 10.5,
                               fontWeight: FontWeight.w700,
@@ -146,7 +151,7 @@ class TrackTile extends ConsumerWidget {
                           t.artist,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: SegueColors.textDim,
                             fontSize: 13,
                           ),
@@ -162,7 +167,7 @@ class TrackTile extends ConsumerWidget {
             LikeButton(track: t, liked: liked, size: 20),
             Text(
               formatDuration(t.duration),
-              style: const TextStyle(
+              style: TextStyle(
                 color: SegueColors.textDim,
                 fontSize: 12,
                 fontFeatures: [FontFeature.tabularFigures()],
@@ -172,7 +177,7 @@ class TrackTile extends ConsumerWidget {
               scale: 0.85,
               onTap: () =>
                   showTrackActions(context, ref, t, onRemove: onRemove),
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.fromLTRB(8, 8, 2, 8),
                 child: Icon(
                   Icons.more_horiz_rounded,

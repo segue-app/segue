@@ -32,7 +32,8 @@ class _Continue extends ConsumerWidget {
         },
         child: Container(
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
+          decoration: surface(
+            context,
             color: Colors.white.withValues(alpha: 0.06),
             borderRadius: BorderRadius.circular(18),
           ),
@@ -46,7 +47,7 @@ class _Continue extends ConsumerWidget {
                   children: [
                     Text(
                       'Продолжить'.tr,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: SegueColors.textDim,
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -66,7 +67,7 @@ class _Continue extends ConsumerWidget {
                       ].join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: SegueColors.textDim,
                         fontSize: 13,
                       ),
@@ -153,7 +154,7 @@ class _NewReleases extends ConsumerWidget {
                             '${a.artist} · $kind · ${_date(a.released!)}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: SegueColors.textDim,
                               fontSize: 13,
                             ),
@@ -213,7 +214,7 @@ class _YourArtists extends ConsumerWidget {
                       ) {
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('$e')),
+                            SnackBar(content: Text(friendlyError(e))),
                           );
                         }
                       });

@@ -270,6 +270,7 @@ class _Controls extends ConsumerWidget {
               if (desktop) const SizedBox(width: 44),
               _RoundIcon(
                 icon: Icons.skip_previous_rounded,
+                label: 'Предыдущий'.tr,
                 onTap: player.skipToPrevious,
               ),
               PlayButton(
@@ -279,6 +280,7 @@ class _Controls extends ConsumerWidget {
               ),
               _RoundIcon(
                 icon: Icons.skip_next_rounded,
+                label: 'Следующий'.tr,
                 onTap: player.skipToNext,
               ),
               if (desktop) const HoverVolume(),
@@ -342,6 +344,7 @@ class _TopBar extends StatelessWidget {
       ),
       child: _RoundIcon(
         icon: Icons.lyrics_rounded,
+        label: 'Текст песни'.tr,
         onTap: onLyrics,
         size: 44,
         color: lyricsOn ? SegueColors.ink : Colors.white,
@@ -349,11 +352,13 @@ class _TopBar extends StatelessWidget {
     );
     final close = _RoundIcon(
       icon: Icons.keyboard_arrow_down_rounded,
+      label: 'Свернуть'.tr,
       onTap: onClose,
       size: 44,
     );
     final queue = _RoundIcon(
       icon: Icons.queue_music_rounded,
+      label: 'Очередь'.tr,
       onTap: () => showQueueSheet(context),
       size: 44,
     );
@@ -370,6 +375,7 @@ class _TopBar extends StatelessWidget {
         Builder(
           builder: (button) => _RoundIcon(
             icon: Icons.more_horiz_rounded,
+            label: 'Ещё'.tr,
             onTap: () => width < 520 ? _menu(context) : _popup(button),
             size: 44,
           ),
@@ -447,13 +453,10 @@ class _TopBar extends StatelessWidget {
               onTap();
             },
     );
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      backgroundColor: SegueColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+    showSegueSheet<void>(
+      context,
+      handle: false,
+      scrollControlled: false,
       builder: (c) {
         sheet = c;
         return SafeArea(
@@ -490,9 +493,11 @@ class _RoundIcon extends StatelessWidget {
     required this.onTap,
     this.size = 60,
     this.color = Colors.white,
+    this.label,
   });
 
   final IconData icon;
+  final String? label;
 
   /// Null shows the button greyed out and ignores taps.
   final VoidCallback? onTap;
@@ -505,7 +510,9 @@ class _RoundIcon extends StatelessWidget {
       opacity: onTap == null ? 0.35 : 1,
       duration: SegueMotion.medium,
       child: PressScale(
+        haptic: true,
         onTap: onTap,
+        label: label,
         scale: 0.86,
         // A plain translucent disc: blurring what's behind each button
         // cost ten blur passes a frame and, over the soft background,
@@ -513,7 +520,8 @@ class _RoundIcon extends StatelessWidget {
         child: Container(
           width: size,
           height: size,
-          decoration: BoxDecoration(
+          decoration: surface(
+            context,
             shape: BoxShape.circle,
             color: Colors.white.withValues(alpha: 0.1),
           ),
@@ -584,10 +592,10 @@ class _SwipeState extends State<_Swipe> with SingleTickerProviderStateMixin {
         final v = d.primaryVelocity ?? 0;
         final far = _dx.abs() > width * 0.22 || v.abs() > 700;
         if (far && (_dx < 0 || v < -700) && widget.onNext != null) {
-          HapticFeedback.selectionClick();
+          Haptics.selection();
           widget.onNext!();
         } else if (far && (_dx > 0 || v > 700) && widget.onPrevious != null) {
-          HapticFeedback.selectionClick();
+          Haptics.selection();
           widget.onPrevious!();
         }
         _from = _dx;

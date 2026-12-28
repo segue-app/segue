@@ -1,10 +1,15 @@
+import 'segue_sheet.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:segue_core/track.dart';
+
 import '../../core/downloads/downloads.dart';
 import '../../core/player/player.dart';
+
 import 'package:segue_sources/match_source.dart';
+
 import '../../core/sources/sources.dart';
 import '../theme/theme.dart';
 import 'artwork.dart';
@@ -16,16 +21,9 @@ import 'segue_loader.dart';
 /// An imported song plays a YouTube version found automatically; here the
 /// user sees the versions found and picks the right one.
 Future<void> showMatchSheet(BuildContext context, Track track) =>
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: SegueColors.surface,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 560),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+    showSegueSheet<void>(
+      context,
+      maxWidth: 560,
       builder: (_) => _MatchSheet(track),
     );
 
@@ -83,15 +81,12 @@ class _MatchSheetState extends ConsumerState<_MatchSheet> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Выбери версию'.tr,
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-                  ),
+                  Text('Выбери версию'.tr, style: SegueText.sheet),
                   const SizedBox(height: 4),
                   Text(
                     '${widget.track.artist} — ${widget.track.title}'
                     '${want == null ? '' : ' · ${_len(want)}'}',
-                    style: const TextStyle(color: SegueColors.textDim),
+                    style: TextStyle(color: SegueColors.textDim),
                   ),
                 ],
               ),
@@ -138,7 +133,7 @@ class _MatchSheetState extends ConsumerState<_MatchSheet> {
                             _len(t.duration),
                             if (c.official) 'официальный канал'.tr,
                           ].where((s) => s.isNotEmpty).join(' · '),
-                          style: const TextStyle(color: SegueColors.textDim),
+                          style: TextStyle(color: SegueColors.textDim),
                         ),
                         trailing: on ? const Icon(Icons.check_rounded) : null,
                         onTap: () => _pick(t),

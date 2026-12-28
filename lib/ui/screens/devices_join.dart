@@ -47,7 +47,7 @@ class _JoinDialogState extends ConsumerState<_JoinDialog> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = '$e';
+          _error = friendlyError(e);
         });
       }
     }
@@ -56,8 +56,6 @@ class _JoinDialogState extends ConsumerState<_JoinDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: SegueColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       title: Text('Войти по коду'.tr),
       content: SizedBox(
         width: 360,
@@ -90,7 +88,7 @@ class _JoinDialogState extends ConsumerState<_JoinDialog> {
             ),
             if (_error != null) ...[
               const SizedBox(height: 10),
-              Text(_error!, style: const TextStyle(color: Color(0xFFFF6B81))),
+              Text(_error!, style: const TextStyle(color: SegueColors.danger)),
             ],
           ],
         ),
@@ -153,7 +151,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
       if (mounted) {
         setState(() {
           _busy = false;
-          _error = '$e';
+          _error = friendlyError(e);
         });
       }
     }
@@ -209,16 +207,9 @@ class _ScanScreenState extends ConsumerState<ScanScreen> {
 /// Spotify-style device picker: pick where the music plays. Picking another
 /// device moves it there and this player becomes its remote.
 Future<void> showHandoffSheet(BuildContext context, WidgetRef ref) =>
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: SegueColors.surface,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 560),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
+    showSegueSheet<void>(
+      context,
+      maxWidth: 560,
       builder: (_) => const _WhereToPlay(),
     );
 
@@ -271,7 +262,7 @@ class _WhereToPlay extends ConsumerWidget {
             subtitle,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: SegueColors.textDim),
+            style: TextStyle(color: SegueColors.textDim),
           ),
           trailing: active
               ? Icon(Icons.graphic_eq_rounded, color: accent)
@@ -288,10 +279,7 @@ class _WhereToPlay extends ConsumerWidget {
               children: [
                 Padding(
                   padding: EdgeInsets.fromLTRB(12, 0, 12, 10),
-                  child: Text(
-                    'Где играть'.tr,
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-                  ),
+                  child: Text('Где играть'.tr, style: SegueText.sheet),
                 ),
                 tile(
                   icon: platformIcon(Platform.operatingSystem),

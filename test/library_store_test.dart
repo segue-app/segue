@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:segue/core/library/library_store.dart';
 import 'package:segue_core/track.dart';
@@ -119,5 +121,89 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(kinds, [LibChange.history, LibChange.edit]);
     await sub.cancel();
+  });
+
+  test('imported songs without a cover are found, and filled', () {
+    Track imported(String id, {String? art}) => Track(
+      id: id,
+      source: SourceKind.match,
+      title: id,
+      artist: 'Artist',
+      artworkUrl: art,
+    );
+    final id = store.createPlaylist('From Spotify');
+    store.addToPlaylist(id, [
+      imported('a'),
+      imported('b', art: 'https://e-cdns-images.dzcdn.net/b.jpg'),
+      _t('c'),
+    ]);
+    expect(store.tracksWithoutArtwork().map((t) => t.id), ['a']);
+    store.fillArtwork(imported('a'), 'https://e-cdns-images.dzcdn.net/a.jpg');
+    expect(store.tracksWithoutArtwork(), isEmpty);
+    expect(
+      store.playlistTracks(id).first.artworkUrl,
+      'https://e-cdns-images.dzcdn.net/a.jpg',
+    );
+  });
+
+  test('old stores move to rows; a broken one is kept, not lost', () {
+    store.setMeta('loudness', '{"youtube:a": -9.5}');
+    store.setMeta('beats', '{not json');
+    store.debugMigrateBlobs();
+    expect(store.kvGet(Kv.loud, 'youtube:a'), -9.5);
+    expect(store.getMeta('loudness'), isNull);
+    // Couldn't be moved: still there for the next try.
+    expect(store.getMeta('beats'), '{not json');
+  });
+
+  test('a proxy stays on its device, own mirrors travel', () {
+    final other = LibraryStore.memory();
+    addTearDown(other.dispose);
+    other.setMeta(
+      'appearance',
+      '{"netProxy":"me:secret@10.1.1.1:3128","ownMirrors":["https://m.example"]}',
+    );
+    other.touchPrefs();
+    final sent = jsonEncode(other.exportPrefs());
+    // The login never leaves the device.
+    expect(sent, isNot(contains('secret')));
+    store.setMeta('appearance', '{"netProxy":"192.168.0.2:8080"}');
+    expect(store.importPrefs(other.exportPrefs()), isTrue);
+    final mine = jsonDecode(store.getMeta('appearance')!) as Map;
+    expect(mine['netProxy'], '192.168.0.2:8080');
+    expect(mine['ownMirrors'], ['https://m.example']);
+  });
+
+  test('the look stays on a device that keeps its own', () async {
+    final other = LibraryStore.memory();
+    addTearDown(other.dispose);
+    other.setMeta(
+      'appearance',
+      '{"skin":"liquidGlass","palette":"amoled","accent":1,"effects":"max"}',
+    );
+    other.touchPrefs();
+    store.setMeta('appearance', '{"skin":"segue","effects":"saver"}');
+
+    // Shared look: the theme comes along, the effects level never does.
+    expect(store.importPrefs(other.exportPrefs()), isTrue);
+    var mine = jsonDecode(store.getMeta('appearance')!) as Map;
+    expect(mine['skin'], 'liquidGlass');
+    expect(mine['effects'], 'saver');
+
+    // Own look: only the shared taste (the accent) comes along.
+    store.setMeta('appearance', '{"skin":"segue","effects":"saver"}');
+    store.lookShared = false;
+    await Future<void>.delayed(const Duration(milliseconds: 2));
+    other.touchPrefs();
+    expect(store.importPrefs(other.exportPrefs()), isTrue);
+    mine = jsonDecode(store.getMeta('appearance')!) as Map;
+    expect(mine['skin'], 'segue');
+    expect(mine.containsKey('palette'), isFalse);
+    expect(mine['accent'], 1);
+    // And it doesn't hand its own look to the others.
+    expect(
+      (store.exportPrefs()['appearance'] as Map).containsKey('skin'),
+      isFalse,
+    );
   });
 }

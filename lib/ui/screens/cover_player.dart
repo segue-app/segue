@@ -1,11 +1,16 @@
 import 'dart:io';
+
+import '../widgets/liquid_glass.dart';
+
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/library/library.dart';
+
 import 'package:segue_core/track.dart';
+
 import '../../core/player/player.dart';
 import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
@@ -241,7 +246,8 @@ class _Panel extends ConsumerWidget {
         width: 40,
         height: 40,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
+        decoration: surface(
+          context,
           shape: BoxShape.circle,
           color: Colors.white.withValues(alpha: 0.16),
         ),
@@ -280,10 +286,7 @@ class _Panel extends ConsumerWidget {
                         title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: SegueText.sheet,
                       ),
                       Text(
                         artist,
@@ -361,6 +364,7 @@ class _Big extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PressScale(
+    haptic: true,
     scale: 0.82,
     onTap: onTap,
     child: Padding(
@@ -547,7 +551,7 @@ class _Header extends ConsumerWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+              style: SegueText.title,
             ),
             Text(
               artist,

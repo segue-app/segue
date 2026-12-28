@@ -10,13 +10,14 @@ import 'package:flutter_test/flutter_test.dart';
 ///   packages    segue_core (Track, translations), segue_sources,
 ///               segue_beats: separate packages, so they can't import the
 ///               app at all (the compiler holds that line)
-///   foundation  share
+///   foundation  share, net (the user's proxy)
 ///   data        library
 ///   engine      player
 ///   features    everything else
 const _allowed = <String, Set<String>>{
   // foundation
   'share': {},
+  'net': {},
   // data
   'library': {},
   'diag': {},

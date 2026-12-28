@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_player.dart';
@@ -92,7 +95,39 @@ void main() {
         port: peer.port,
       ),
     );
+    laptop.library.setLiked(_t('secret'), true);
+    phone.library.setLiked(_t('mine'), true);
     expect(await phone.syncWith(peer.id), 0);
+    // Nothing went either way: not the laptop's likes to the phone, not
+    // the phone's changes into the laptop.
+    expect(phone.library.likedKeys(), {'youtube:mine'});
+    expect(laptop.library.likedKeys(), {'youtube:secret'});
+
+    // And the server itself says no (not merely a failed request).
+    Future<int> post(String token) async {
+      final c = HttpClient();
+      try {
+        final req = await c.post('127.0.0.1', laptop.port, '/sync');
+        req.headers
+          ..set('Authorization', 'Bearer $token')
+          ..set('X-Segue-Device', phone.library.deviceId)
+          ..contentType = ContentType.json;
+        req.write(
+          jsonEncode({'since': 0, 'changes': phone.library.exportChanges(0)}),
+        );
+        final res = await req.close();
+        await res.drain<void>();
+        return res.statusCode;
+      } finally {
+        c.close();
+      }
+    }
+
+    expect(await post('forged'), 401);
+    expect(await post(''), 401);
+    // The real token still opens it: the refusal was about the token.
+    final real = laptop.library.peer(phone.library.deviceId)!.token;
+    expect(await post(real), 200);
   });
 
   test('playback hands off and can be taken back', () async {

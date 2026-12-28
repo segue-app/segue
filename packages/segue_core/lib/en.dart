@@ -259,7 +259,6 @@ const en = <String, String>{
   'Строкой': 'Whole line',
   'Слева': 'Left',
   'По центру': 'Centre',
-  'Свечение': 'Glow',
   'Сдвиг текста': 'Lyrics offset',
   '{0}{1} с': '{0}{1} s',
   'Если текст отстаёт от песни — сдвинь вправо, если спешит — влево.': 'If the lyrics are behind the song, move right; if they\'re ahead, move left.',
@@ -284,6 +283,44 @@ const en = <String, String>{
   'Карточка с обложкой и кнопками под окнами. Её можно перетащить куда угодно':
       'A card with the cover and controls under your windows. Drag it anywhere',
   'Живая чёлка': 'Living notch',
+  'Одинаковое оформление на всех устройствах': 'Same look on all devices',
+  'Тема, стекло, фоны и анимации меняются везде сразу':
+      'Theme, glass, backgrounds and motion change everywhere at once',
+  'Тема, стекло, фоны и анимации свои на этом устройстве. Акцент, шрифт и текст песен общие': 'Theme, glass, backgrounds and motion are this device\'s own. Accent, font and lyrics stay shared',
+  'Графит': 'Graphite',
+  'Чёрная': 'Black',
+  'Полночь': 'Midnight',
+  'Преломление света': 'Light refraction',
+  'Края стекла изгибают то, что под ним':
+      'The glass edges bend what\'s behind them',
+  'Только на уровне эффектов «Максимум»': 'Only at the “Maximum” effects level',
+  'Линза на выбранной вкладке': 'Lens on the selected tab',
+  'Выбранная вкладка в своей капле стекла':
+      'The selected tab sits in its own drop of glass',
+  'Матовость стекла': 'Glass frost',
+  'Максимум': 'Maximum',
+  'Баланс': 'Balanced',
+  'Экономия': 'Saver',
+  'Живое размытие и преломление стекла. На слабых устройствах может подтормаживать':
+      'Live blur and glass refraction. May stutter on weaker devices',
+  'Живое размытие и преломление стекла': 'Live blur and glass refraction',
+  'Стекло без живого размытия, фоны движутся':
+      'Glass without live blur, backgrounds move',
+  'Живое размытие без преломления': 'Live blur without refraction',
+  'Плоские панели, фоны замирают, без волны. Батарея держит дольше':
+      'Flat panels, still backgrounds, no wave. The battery lasts longer',
+  'Уровень эффектов свой у каждого устройства':
+      'Each device has its own effects level',
+  'Вибрация при нажатиях': 'Haptic feedback',
+  'Лёгкий отклик на play, переключение треков и лайк':
+      'A light tap on play, skip and like',
+  'Поверх всех окон': 'Always on top',
+  'Окно Segue не прячется за другими программами':
+      'The Segue window stays above other apps',
+  'Выключена в режиме «Экономия»': 'Off in Saver mode',
+  'Фон из обложки': 'Background from the cover',
+  'Размытая обложка трека за всеми экранами, стекло лежит на ней':
+      'The song\'s blurred cover behind every screen, the glass lying on it',
   'На MacBook с вырезом: что играет — вокруг камеры, наведи мышь для кнопок': 'On MacBooks with a notch: what\'s playing around the camera; hover for controls',
   'Меньше анимаций': 'Reduce motion',
   'Фон замирает, списки появляются сразу. Бережёт батарею':
@@ -385,6 +422,14 @@ const en = <String, String>{
   'официальный канал': 'official channel',
   'Играет на {0}': 'Playing on {0}',
   'Очередь': 'Queue',
+  'Нет связи. Проверьте интернет и попробуйте ещё раз':
+      'No connection. Check the internet and try again',
+  'Что-то пошло не так. Попробуйте ещё раз': 'Something went wrong. Try again',
+  'Предыдущий': 'Previous',
+  'Следующий': 'Next',
+  'Свернуть': 'Minimize',
+  'Ещё': 'More',
+  'Текст песни': 'Lyrics',
   'Волна бесконечная: новые треки добавятся сами':
       'The wave is endless: new tracks are added automatically',
   '{0}к': '{0}k',
@@ -573,9 +618,44 @@ const en = <String, String>{
   'Если ты не в России или Беларуси, Яндекс Музыка может не пускать. Включи VPN с сервером в России или Беларуси и попробуй снова': 'Outside Russia and Belarus, Yandex Music may refuse. Turn on a VPN with a server in Russia or Belarus and try again',
   'Проверка связи': 'Connection check',
   'Если треки не играют или импорт не работает: покажет, что недоступно из твоей сети': 'If songs won\'t play or import fails: shows what your network can\'t reach',
+  '«{0}» недоступен в твоей стране': '“{0}” isn\'t available in your country',
+  '«{0}» удалён или закрыт на YouTube':
+      '“{0}” was removed or made private on YouTube',
+  'Не нашёл «{0}» ни на YouTube, ни на SoundCloud':
+      'Couldn\'t find “{0}” on YouTube or SoundCloud',
+  'YouTube не отвечает из этой сети: «{0}» не открылся':
+      'YouTube doesn\'t answer from this network: “{0}” didn\'t open',
+  'Другая версия': 'Another version',
+  'Прокси и зеркала': 'Proxy and mirrors',
+  'Прокси включён на этом устройстве': 'Proxy is on for this device',
+  'Если YouTube заблокирован в твоей стране или сети':
+      'If YouTube is blocked in your country or network',
+  'Если в твоей стране или сети YouTube заблокирован, треки можно получать через свой прокси или своё зеркало.': 'If YouTube is blocked in your country or network, songs can come through your own proxy or your own mirror.',
+  'HTTP-прокси': 'HTTP proxy',
+  'host:port или http://логин:пароль@host:port':
+      'host:port or http://user:password@host:port',
+  'Только на этом устройстве: у каждой сети свой. Домашняя сеть и синхронизация идут напрямую.': 'This device only: each network needs its own. The home network and sync go direct.',
+  'Проверить и сохранить': 'Check and save',
+  'Выключить': 'Turn off',
+  'Свои зеркала YouTube': 'Your own YouTube mirrors',
+  'https://… (Piped или Invidious), по одному в строке':
+      'https://… (Piped or Invidious), one per line',
+  'Спрашиваются раньше общих зеркал. Можно поднять своё (Piped или Invidious) на сервере в стране без блокировок.': 'Asked before the public mirrors. You can run your own (Piped or Invidious) on a server in a country without blocks.',
+  'Адрес вида host:port или http://логин:пароль@host:port':
+      'An address like host:port or http://user:password@host:port',
+  'Сохранён, но YouTube через него не открылся':
+      'Saved, but YouTube didn\'t open through it',
+  'YouTube отвечает за {0} мс': 'YouTube answers in {0} ms',
+  'Прокси просит логин и пароль': 'The proxy asks for a user name and password',
+  'Не отвечает': 'No answer',
+  'Не похоже на Piped или Invidious': 'Doesn\'t look like Piped or Invidious',
+  'YouTube не открывается из этой сети: в некоторых странах (например, в России) он заблокирован или замедлен. Без него не играет большая часть треков. Помогает VPN, свой прокси или своё зеркало («Прокси и зеркала» ниже).': 'YouTube doesn\'t open from this network: in some countries (Russia, for example) it\'s blocked or throttled. Most songs won\'t play without it. A VPN, your own proxy or your own mirror helps (“Proxy and mirrors” below).',
+  'Остановил воспроизведение: YouTube не отвечает из этой сети':
+      'Playback stopped: YouTube doesn\'t answer from this network',
+  'Остановил воспроизведение: несколько треков подряд не открылись':
+      'Playback stopped: several songs in a row didn\'t open',
   'Проверить связь': 'Check connection',
   'Источник не отвечает. Возможно, он заблокирован в твоей стране или сети: проверь связь': 'The source doesn\'t answer. It may be blocked in your country or network: check the connection',
-  'YouTube не открывается из этой сети: в некоторых странах (например, в России) он заблокирован или замедлен. Без него не играет большая часть треков. Помогает VPN.': 'YouTube can\'t be reached from this network: in some countries (Russia, for example) it is blocked or slowed down. Most songs play from it. A VPN helps.',
   'SoundCloud недоступен из этой сети. Треки с него не будут играть.':
       'SoundCloud can\'t be reached from this network. Its songs won\'t play.',
   'Яндекс Музыка пускает только из России и Беларуси: для импорта включи VPN с сервером там.': 'Yandex Music only answers from Russia and Belarus: turn on a VPN with a server there to import.',
@@ -742,4 +822,8 @@ const en = <String, String>{
   'Открытия недели': 'Discoveries of the week',
   'Новые для тебя исполнители, похожие на твоих':
       'Artists new to you, like the ones you play',
+  'Волна': 'Wave',
+  'Фокус': 'Focus',
+  'Появление': 'Rise',
+  'Оформление': 'Look',
 };

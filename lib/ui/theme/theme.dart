@@ -3,16 +3,98 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Segue palette: soft graphite with a warm peach accent. The accent is only
-/// the fallback; while music plays the UI takes its colours from the artwork.
+import '../../core/settings/settings.dart';
+
+/// Segue palette: soft graphite with a warm peach accent (or true black,
+/// or night blue: [ThemePalette]). The accent is only the fallback; while
+/// music plays the UI takes its colours from the artwork.
 abstract final class SegueColors {
-  static const ink = Color(0xFF111114);
-  static const surface = Color(0xFF1A1A1F);
-  static const surfaceHigh = Color(0xFF232329);
+  static ThemePalette _palette = ThemePalette.graphite;
+  static ThemePalette get palette => _palette;
+
+  /// Set before the app is built (a change rebuilds it all).
+  static void use(ThemePalette p) => _palette = p;
+
+  static Color get ink => switch (_palette) {
+    ThemePalette.graphite => const Color(0xFF111114),
+    ThemePalette.amoled => const Color(0xFF000000),
+    ThemePalette.midnight => const Color(0xFF0E1630),
+  };
+  static Color get surface => switch (_palette) {
+    ThemePalette.graphite => const Color(0xFF1A1A1F),
+    ThemePalette.amoled => const Color(0xFF0D0D0F),
+    ThemePalette.midnight => const Color(0xFF17223F),
+  };
+  static Color get surfaceHigh => switch (_palette) {
+    ThemePalette.graphite => const Color(0xFF232329),
+    ThemePalette.amoled => const Color(0xFF17171A),
+    ThemePalette.midnight => const Color(0xFF212D50),
+  };
   static const line = Color(0x1FFFFFFF);
   static const text = Color(0xFFF4F1EC);
-  static const textDim = Color(0xFF9A979F);
+  static Color get textDim => switch (_palette) {
+    ThemePalette.midnight => const Color(0xFF8E97B0),
+    _ => const Color(0xFF9A979F),
+  };
   static const accent = Color(0xFFFF9A76);
+
+  /// Something went wrong / it worked: one red and one green everywhere.
+  static const danger = Color(0xFFFF6B81);
+  static const success = Color(0xFF5BD68A);
+
+  /// Fills on the dark page: a hint, a control, a pressed or chosen one.
+  static const fillLow = Color(0x0FFFFFFF);
+  static const fill = Color(0x1AFFFFFF);
+  static const fillHigh = Color(0x29FFFFFF);
+}
+
+/// The type scale: every text in the app is one of these (colour comes
+/// from where it's used).
+abstract final class SegueText {
+  static const caption = TextStyle(fontSize: 11, fontWeight: FontWeight.w600);
+  static const small = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600);
+  static const body = TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
+  static const bodyLarge = TextStyle(fontSize: 15, fontWeight: FontWeight.w700);
+  static const title = TextStyle(fontSize: 17, fontWeight: FontWeight.w800);
+  static const section = TextStyle(
+    fontSize: 20,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -0.4,
+  );
+
+  /// The heading of a bottom sheet or dialog.
+  static const sheet = TextStyle(fontSize: 22, fontWeight: FontWeight.w800);
+
+  /// The big title at the top of a screen.
+  static const screen = TextStyle(
+    fontSize: 32,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -1.2,
+  );
+  static const hero = TextStyle(
+    fontSize: 38,
+    fontWeight: FontWeight.w800,
+    letterSpacing: -1.4,
+  );
+}
+
+/// Corner radii: small parts, covers by size, cards, sheets.
+abstract final class SegueRadius {
+  static const xs = 6.0;
+  static const sm = 10.0;
+  static const md = 14.0;
+  static const lg = 18.0;
+  static const xl = 22.0;
+  static const sheet = 28.0;
+
+  /// A cover's corners grow with it (a 40 px thumbnail to a 300 px one).
+  static double cover(double size) => (size * 0.2).clamp(sm, xl);
+}
+
+/// Where layouts change: a phone, a tablet or small window, a desktop.
+abstract final class Breakpoints {
+  static const compact = 600.0;
+  static const wide = 900.0;
 }
 
 /// Shared motion values so every animation feels like the same app.
@@ -44,7 +126,7 @@ ThemeData buildTheme({String font = 'Manrope'}) {
     brightness: Brightness.dark,
     scaffoldBackgroundColor: SegueColors.ink,
     splashFactory: InkSparkle.splashFactory,
-    colorScheme: const ColorScheme.dark(
+    colorScheme: ColorScheme.dark(
       primary: SegueColors.accent,
       secondary: SegueColors.accent,
       surface: SegueColors.surface,
@@ -93,10 +175,63 @@ ThemeData buildTheme({String font = 'Manrope'}) {
       closeIconColor: SegueColors.textDim,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
+    // Sheets and dialogs: the same surface and corners everywhere.
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: SegueColors.surface,
+      modalBackgroundColor: SegueColors.surface,
+      showDragHandle: true,
+      dragHandleColor: SegueColors.textDim.withValues(alpha: 0.5),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(SegueRadius.sheet),
+        ),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: SegueColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(SegueRadius.sheet),
+      ),
+      titleTextStyle: SegueText.sheet.copyWith(color: SegueColors.text),
+    ),
+    // The main action: the accent, dark text, a pill.
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: SegueColors.accent,
+        foregroundColor: SegueColors.ink,
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+        textStyle: SegueText.bodyLarge,
+        shape: const StadiumBorder(),
+      ),
+    ),
+    // Choices in a row (theme, skin, effects level): soft fills instead
+    // of Material's outlined boxes.
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: ButtonStyle(
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? SegueColors.accent
+              : SegueColors.fillLow,
+        ),
+        foregroundColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.disabled)
+              ? SegueColors.textDim.withValues(alpha: 0.5)
+              : s.contains(WidgetState.selected)
+              ? SegueColors.ink
+              : SegueColors.text,
+        ),
+        side: const WidgetStatePropertyAll(BorderSide(color: SegueColors.line)),
+        textStyle: const WidgetStatePropertyAll(SegueText.body),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        ),
+        visualDensity: VisualDensity.comfortable,
+      ),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: SegueColors.surfaceHigh,
-      hintStyle: const TextStyle(color: SegueColors.textDim),
+      hintStyle: TextStyle(color: SegueColors.textDim),
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(20),

@@ -1,7 +1,10 @@
+import 'segue_sheet.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:segue_core/track.dart';
+
 import '../../core/player/player.dart';
 import '../../core/player/trims.dart';
 import '../theme/artwork_colors.dart';
@@ -13,18 +16,7 @@ import 'package:segue_core/l10n.dart';
 /// "Обрезать трек": pick where the track starts and stops. Saved on this
 /// device and applied every time it plays.
 Future<void> showTrimSheet(BuildContext context, Track track) =>
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: SegueColors.surface,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 620),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (_) => _TrimSheet(track: track),
-    );
+    showSegueSheet<void>(context, builder: (_) => _TrimSheet(track: track));
 
 class _TrimSheet extends ConsumerStatefulWidget {
   const _TrimSheet({required this.track});
@@ -107,10 +99,7 @@ class _TrimSheetState extends ConsumerState<_TrimSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Обрезать трек'.tr,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-            ),
+            Text('Обрезать трек'.tr, style: SegueText.sheet),
             const SizedBox(height: 4),
             Text(
               'Трек всегда будет играть только выбранный кусок'.tr,
@@ -135,7 +124,7 @@ class _TrimSheetState extends ConsumerState<_TrimSheet> {
                         t.artist,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: SegueColors.textDim),
+                        style: TextStyle(color: SegueColors.textDim),
                       ),
                     ],
                   ),
@@ -159,7 +148,7 @@ class _TrimSheetState extends ConsumerState<_TrimSheet> {
                   const Spacer(),
                   Text(
                     'будет {0}'.trArgs([_fmt(_range.end - _range.start)]),
-                    style: const TextStyle(color: SegueColors.textDim),
+                    style: TextStyle(color: SegueColors.textDim),
                   ),
                   const Spacer(),
                   _Time('Конец'.tr, _fmt(_range.end), end: true),
@@ -244,10 +233,7 @@ class _Time extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: end ? CrossAxisAlignment.end : CrossAxisAlignment.start,
     children: [
-      Text(
-        label,
-        style: const TextStyle(color: SegueColors.textDim, fontSize: 12),
-      ),
+      Text(label, style: TextStyle(color: SegueColors.textDim, fontSize: 12)),
       Text(
         value,
         style: const TextStyle(

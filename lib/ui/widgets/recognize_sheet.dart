@@ -1,3 +1,6 @@
+import 'friendly_error.dart';
+import 'segue_sheet.dart';
+
 import 'dart:io';
 import 'dart:async';
 
@@ -14,21 +17,15 @@ import 'segue_loader.dart';
 import 'track_actions.dart';
 
 import 'package:segue_core/l10n.dart';
+
 import '../../core/catalog/catalog.dart';
 import '../../core/recognize/recognize.dart';
 
 /// "Что играет?": listens, names the song, offers to play it. Below,
 /// what was recognised before.
-Future<void> showRecognizeSheet(BuildContext context) => showModalBottomSheet(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  backgroundColor: SegueColors.surface,
-  showDragHandle: true,
-  constraints: const BoxConstraints(maxWidth: 520),
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-  ),
+Future<void> showRecognizeSheet(BuildContext context) => showSegueSheet(
+  context,
+  maxWidth: 520,
   builder: (_) => const _RecognizeSheet(),
 );
 
@@ -146,7 +143,7 @@ class _RecognizeSheetState extends ConsumerState<_RecognizeSheet> {
       if (!mounted || run != _run) return;
       setState(() {
         _stage = _Stage.failed;
-        _error = '$e';
+        _error = e is ListenException ? e.message : friendlyError(e);
         _permission = e is ListenException && e.permission;
       });
     } finally {
@@ -227,7 +224,9 @@ class _RecognizeSheetState extends ConsumerState<_RecognizeSheet> {
                   },
                 ),
               ),
-              if (_stage == _Stage.failed && _permission && Platform.isMacOS) ...[
+              if (_stage == _Stage.failed &&
+                  _permission &&
+                  Platform.isMacOS) ...[
                 const SizedBox(height: 14),
                 Wrap(
                   alignment: WrapAlignment.center,
@@ -235,7 +234,8 @@ class _RecognizeSheetState extends ConsumerState<_RecognizeSheet> {
                   runSpacing: 10,
                   children: [
                     FilledButton.icon(
-                      onPressed: () => SongListener.openPrivacySettings(_source),
+                      onPressed: () =>
+                          SongListener.openPrivacySettings(_source),
                       icon: const Icon(Icons.settings_rounded),
                       label: Text('Открыть настройки'.tr),
                     ),
@@ -317,7 +317,7 @@ class _RecognizeSheetState extends ConsumerState<_RecognizeSheet> {
         Text(
           // The microphone takes a few seconds to start on some Macs.
           _heard == 0 ? 'Подключаюсь…'.tr : 'Слушаю…'.tr,
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+          style: SegueText.sheet,
         ),
         const SizedBox(height: 6),
         Text(
@@ -351,11 +351,7 @@ class _RecognizeSheetState extends ConsumerState<_RecognizeSheet> {
         const SizedBox(height: 6),
         Artwork(url: song.coverUrl, size: 200, radius: 18),
         const SizedBox(height: 18),
-        Text(
-          song.title,
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-        ),
+        Text(song.title, textAlign: TextAlign.center, style: SegueText.sheet),
         const SizedBox(height: 4),
         Text(
           song.artist,
@@ -413,10 +409,7 @@ class _RecognizeSheetState extends ConsumerState<_RecognizeSheet> {
       const SizedBox(height: 18),
       Icon(icon, size: 56, color: SegueColors.textDim),
       const SizedBox(height: 14),
-      Text(
-        title,
-        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-      ),
+      Text(title, style: SegueText.sheet),
       const SizedBox(height: 6),
       Text(
         text,

@@ -49,6 +49,7 @@ class _PlayButtonState extends State<PlayButton>
   Widget build(BuildContext context) {
     final s = widget.size;
     return PressScale(
+      haptic: true,
       onTap: widget.onPressed,
       scale: 0.9,
       child: AnimatedContainer(

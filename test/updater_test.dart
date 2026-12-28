@@ -18,5 +18,25 @@ void main() {
   test('only offers an in-app update when the file is there', () {
     const without = AppUpdate('9.0.0', 'u', '');
     expect(Updater.canInstall(without), isFalse);
+    // This machine's own file in the release: it can be installed.
+    final mine = Updater.assetName()!;
+    expect(
+      Updater.canInstall(
+        AppUpdate('9.0.0', 'u', '', assets: {mine: 'https://x/$mine'}),
+      ),
+      isTrue,
+    );
+    // Only another system's file: still nothing to install here.
+    expect(
+      Updater.canInstall(
+        const AppUpdate(
+          '9.0.0',
+          'u',
+          '',
+          assets: {'segue-ios.ipa': 'https://x/a'},
+        ),
+      ),
+      isFalse,
+    );
   });
 }

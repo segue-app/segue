@@ -1,15 +1,21 @@
+import '../widgets/segue_sheet.dart';
+
 import 'dart:async';
+
+import '../widgets/liquid_glass.dart';
+
 import 'dart:io';
 import 'dart:math' as math;
 
 import 'dj_screen.dart';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/library/library.dart';
+
 import 'package:segue_core/track.dart';
+
 import '../../core/settings/settings.dart';
 import '../../core/player/player.dart';
 import '../theme/artwork_colors.dart';
@@ -31,6 +37,7 @@ import '../widgets/volume_slider.dart';
 import '../widgets/wavy_progress.dart';
 
 import 'package:segue_core/l10n.dart';
+
 import '../../core/catalog/catalog.dart';
 import '../../core/lyrics/lyrics.dart';
 
@@ -82,7 +89,9 @@ class NowPlayingScreen extends ConsumerStatefulWidget {
 
 class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   /// Vertical drag offset for swipe-down-to-close.
-  double _dragY = 0;
+  /// How far the sheet is pulled down: moves only the picture, the
+  /// screen isn't rebuilt for every pixel of a swipe.
+  final _drag = ValueNotifier<double>(0);
 
   /// Lets the app behind be seen (and painted) while dragging down.
   void _showBehind(bool show) {
@@ -119,6 +128,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   @override
   void dispose() {
     _idleTimer?.cancel();
+    _drag.dispose();
     super.dispose();
   }
 
@@ -134,7 +144,21 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     // Watch the item so the track updates with it.
     final track = item == null ? null : player.current;
     final likedKeys = ref.watch(likedKeysProvider);
-    final settings = ref.watch(settingsProvider);
+    // Only what this screen shows: another setting changing doesn't
+    // rebuild the whole player.
+    final settings = ref.watch(
+      settingsProvider.select(
+        (s) => (
+          playerStyle: s.playerStyle,
+          reduceMotion: s.reduceMotion,
+          backdropSpeed: s.backdropSpeed,
+          backdropIntensity: s.backdropIntensity,
+          backdrop: s.backdrop,
+          wavyProgress: s.wavyProgress,
+          depth3d: s.depth3d,
+        ),
+      ),
+    );
     // Fetching here also preloads lyrics before they're opened.
     final lyricsState = track == null ? null : ref.watch(lyricsProvider(track));
     final hasLyrics = lyricsState?.value?.lines.isNotEmpty ?? false;
@@ -150,22 +174,26 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       child: GestureDetector(
         onVerticalDragStart: (_) => _showBehind(true),
         onVerticalDragUpdate: (d) =>
-            setState(() => _dragY = (_dragY + d.delta.dy).clamp(0, 400)),
+            _drag.value = (_drag.value + d.delta.dy).clamp(0, 400),
         onVerticalDragEnd: (d) {
-          if (_dragY > 120 || d.primaryVelocity! > 700) {
+          if (_drag.value > 120 || d.primaryVelocity! > 700) {
             Navigator.of(context).pop();
           } else {
-            setState(() => _dragY = 0);
+            _drag.value = 0;
             // Hidden again once it has sprung back.
             Future<void>.delayed(SegueMotion.medium, () {
-              if (mounted && _dragY == 0) _showBehind(false);
+              if (mounted && _drag.value == 0) _showBehind(false);
             });
           }
         },
-        child: AnimatedContainer(
-          duration: _dragY == 0 ? SegueMotion.medium : Duration.zero,
-          curve: SegueMotion.spring,
-          transform: Matrix4.translationValues(0, _dragY, 0),
+        child: ValueListenableBuilder<double>(
+          valueListenable: _drag,
+          builder: (_, y, screen) => AnimatedContainer(
+            duration: y == 0 ? SegueMotion.medium : Duration.zero,
+            curve: SegueMotion.spring,
+            transform: Matrix4.translationValues(0, y, 0),
+            child: screen,
+          ),
           child: Scaffold(
             backgroundColor: SegueColors.ink,
             body: Stack(
@@ -180,7 +208,10 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                       palette: colors.palette,
                       base: colors.background,
                       playing: playing,
-                      speed: settings.reduceMotion ? 0 : settings.backdropSpeed,
+                      speed:
+                          settings.reduceMotion || SkinScope.fxOf(context).still
+                          ? 0
+                          : settings.backdropSpeed,
                       intensity: settings.backdropIntensity,
                       style: settings.backdrop,
                     ),
@@ -250,7 +281,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                         final controls = _Controls(
                           duration: duration,
                           playing: playing,
-                          wavy: settings.wavyProgress,
+                          wavy:
+                              settings.wavyProgress &&
+                              !SkinScope.fxOf(context).still,
                           accent: colors.accent,
                         );
                         final lyrics = lyricsOn
@@ -461,4 +494,3 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     );
   }
 }
-

@@ -71,7 +71,9 @@ class BackgroundJobs {
   /// Imported songs come without covers, and songs found on YouTube have a
   /// frame from the video: the album's from Deezer (sharp, square), the
   /// video thumbnail meanwhile or if Deezer doesn't have it.
-  static Future<void> realCover(
+  /// False when Deezer couldn't be asked (offline, refused): worth asking
+  /// again later.
+  static Future<bool> realCover(
     LibraryStore library,
     Catalog catalog,
     Track t,
@@ -83,15 +85,19 @@ class BackgroundJobs {
     final name = video
         ? LyricsService.nameOf(t)
         : (artist: t.artist, title: MatchSource.coreTitle(t.title));
-    final url = await catalog
-        .cover(
-          name.artist,
-          name.title,
-          length: t.duration,
-          minScore: video ? 70 : 0,
-        )
-        .catchError((Object _) => null);
+    final String? url;
+    try {
+      url = await catalog.cover(
+        name.artist,
+        name.title,
+        length: t.duration,
+        minScore: video ? 70 : 0,
+      );
+    } catch (_) {
+      return false;
+    }
     if (url != null) library.fillArtwork(t, url);
+    return true;
   }
 
   /// Old Spotify imports stored artist links instead of names: fix them
@@ -107,29 +113,86 @@ class BackgroundJobs {
     debugPrint('fixed ${fixed.length} imported artists');
   }
 
-  /// Songs imported earlier and songs from YouTube still show video
-  /// thumbnails: swap in album covers, a few at a time. Each song is looked up once (Deezer may not
-  /// have it at all).
+  /// Songs imported without a cover (Spotify export files carry only
+  /// names), songs imported earlier and songs from YouTube with a frame
+  /// from the video: album covers from Deezer, a few at a time. Each song
+  /// is looked up once (Deezer may not have it at all). Runs at launch and
+  /// again when songs are added (an import, another device's library).
   Future<void> _albumCovers() async {
+    await _coverPass();
+    Timer? soon;
+    library.changeKinds.listen((kind) {
+      if (kind != LibChange.edit && kind != LibChange.synced) return;
+      soon?.cancel();
+      soon = Timer(
+        const Duration(seconds: 3),
+        () => _run('covers', _coverPass),
+      );
+    });
+  }
+
+  bool _covering = false;
+  bool _again = false;
+
+  Future<void> _coverPass() async {
+    if (_covering) {
+      _again = true;
+      return;
+    }
+    _covering = true;
+    try {
+      do {
+        _again = false;
+        await _coverOnce();
+      } while (_again);
+    } finally {
+      _covering = false;
+    }
+  }
+
+  Future<void> _coverOnce() => fillCovers(library, catalog);
+
+  /// One pass over the songs still without an album cover (see
+  /// [_albumCovers]). [pause]: between batches, for Deezer's limit.
+  @visibleForTesting
+  static Future<void> fillCovers(
+    LibraryStore library,
+    Catalog catalog, {
+    Duration pause = const Duration(milliseconds: 500),
+  }) async {
     final checked = <String>{
       ...(jsonDecode(library.getMeta('covers_checked') ?? '[]') as List)
           .cast<String>(),
     };
-    final thumbs = [
+    final todo = [
+      // Blank squares first: they look broken, a video frame doesn't.
+      for (final t in library.tracksWithoutArtwork())
+        if (!checked.contains(t.key)) t,
       for (final t in library.tracksWithArtworkPrefix(
         'https://i.ytimg.com/',
         videos: true,
       ))
         if (!checked.contains(t.key)) t,
     ];
-    for (var i = 0; i < thumbs.length && i < 400; i += 4) {
-      final batch = thumbs.skip(i).take(4).toList();
-      await Future.wait([
+    var failures = 0;
+    for (var i = 0; i < todo.length; i += 4) {
+      final batch = todo.skip(i).take(4).toList();
+      final ok = await Future.wait([
         for (final t in batch) realCover(library, catalog, t),
       ]);
-      checked.addAll(batch.map((t) => t.key));
-      library.setMeta('covers_checked', jsonEncode(checked.toList()));
+      for (var j = 0; j < batch.length; j++) {
+        if (ok[j]) checked.add(batch[j].key);
+      }
+      // Offline or refused: the rest waits for the next launch.
+      failures = ok.contains(true) ? 0 : failures + 1;
+      if (failures >= 3) break;
+      if (i % 40 == 0 || i + 4 >= todo.length) {
+        library.setMeta('covers_checked', jsonEncode(checked.toList()));
+      }
+      // Deezer allows 50 requests in 5 seconds.
+      await Future<void>.delayed(pause);
     }
+    library.setMeta('covers_checked', jsonEncode(checked.toList()));
   }
 
   /// The relay doesn't wait for Bonjour (which can hang on some networks),

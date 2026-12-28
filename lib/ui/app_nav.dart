@@ -5,6 +5,7 @@ import 'screens/album_screen.dart';
 import 'screens/artist_screen.dart';
 
 import 'package:segue_core/l10n.dart';
+
 import '../core/catalog/catalog.dart';
 
 /// Opens pages inside the current tab from anywhere (track menus, the

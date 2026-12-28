@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RendererBinding;
+
+import 'liquid_glass.dart';
 
 import 'content_width.dart';
 
@@ -6,7 +9,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/downloads/downloads.dart';
 import '../../core/library/library.dart';
+
 import 'package:segue_core/track.dart';
+
 import '../../core/player/player.dart';
 import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
@@ -41,7 +46,8 @@ class CoverCollage extends StatelessWidget {
       return Container(
         width: size,
         height: size,
-        decoration: BoxDecoration(
+        decoration: surface(
+          context,
           borderRadius: BorderRadius.circular(radius),
           color: SegueColors.surfaceHigh,
           gradient: gradient,
@@ -201,7 +207,7 @@ class _TrackCollectionViewState extends ConsumerState<TrackCollectionView> {
         const SizedBox(height: 6),
         Text(
           subtitle ?? tracksLabel(tracks.length),
-          style: const TextStyle(
+          style: TextStyle(
             color: SegueColors.textDim,
             fontWeight: FontWeight.w600,
           ),
@@ -271,7 +277,7 @@ class _TrackCollectionViewState extends ConsumerState<TrackCollectionView> {
                 child: Center(
                   child: Text(
                     'Ничего не нашлось'.tr,
-                    style: const TextStyle(color: SegueColors.textDim),
+                    style: TextStyle(color: SegueColors.textDim),
                   ),
                 ),
               ),
@@ -282,7 +288,7 @@ class _TrackCollectionViewState extends ConsumerState<TrackCollectionView> {
               child: Center(
                 child: Text(
                   emptyText ?? 'Здесь пока пусто'.tr,
-                  style: const TextStyle(color: SegueColors.textDim),
+                  style: TextStyle(color: SegueColors.textDim),
                 ),
               ),
             )
@@ -298,38 +304,17 @@ class _TrackCollectionViewState extends ConsumerState<TrackCollectionView> {
                         borderRadius: BorderRadius.circular(14),
                         child: child,
                       ),
-                      itemBuilder: (context, i) => Row(
+                      itemBuilder: (context, i) => _ReorderRow(
                         key: ValueKey(tracks[i].key),
-                        children: [
-                          Expanded(
-                            child: TrackTile(
-                              tracks: tracks,
-                              index: i,
-                              playContext: playContext,
-                              onRemove: onRemove == null
-                                  ? null
-                                  : () => onRemove(tracks[i]),
-                            ),
-                          ),
-                          // Grab here to move the song (a long press on
-                          // the song itself opens its menu).
-                          ReorderableDragStartListener(
-                            index: i,
-                            child: const MouseRegion(
-                              cursor: SystemMouseCursors.grab,
-                              child: Padding(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 14,
-                                ),
-                                child: Icon(
-                                  Icons.drag_handle_rounded,
-                                  color: SegueColors.textDim,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                        index: i,
+                        child: TrackTile(
+                          tracks: tracks,
+                          index: i,
+                          playContext: playContext,
+                          onRemove: onRemove == null
+                              ? null
+                              : () => onRemove(tracks[i]),
+                        ),
                       ),
                     )
                   : SliverList.builder(
@@ -380,7 +365,8 @@ class _PillButton extends StatelessWidget {
         child: AnimatedContainer(
           duration: SegueMotion.slow,
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-          decoration: BoxDecoration(
+          decoration: surface(
+            context,
             color: filled ? color : Colors.white.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(22),
           ),
@@ -423,7 +409,8 @@ class HeaderIconButton extends StatelessWidget {
         child: Container(
           width: 44,
           height: 44,
-          decoration: BoxDecoration(
+          decoration: surface(
+            context,
             color: Colors.white.withValues(alpha: 0.08),
             shape: BoxShape.circle,
           ),
@@ -469,6 +456,58 @@ class DownloadAllButton extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// A song in a list that can be reordered. With a mouse the grip shows on
+/// hover, so the list isn't a column of grips; on touch it stays, faint.
+class _ReorderRow extends StatefulWidget {
+  const _ReorderRow({super.key, required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  @override
+  State<_ReorderRow> createState() => _ReorderRowState();
+}
+
+class _ReorderRowState extends State<_ReorderRow> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final mouse = RendererBinding.instance.mouseTracker.mouseIsConnected;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: Row(
+        children: [
+          Expanded(child: widget.child),
+          // Grab here to move the song (a long press on the song itself
+          // opens its menu).
+          ReorderableDragStartListener(
+            index: widget.index,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.grab,
+              child: AnimatedOpacity(
+                duration: SegueMotion.fast,
+                opacity: !mouse ? 0.6 : (_hover ? 1 : 0),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 14,
+                  ),
+                  child: Icon(
+                    Icons.drag_handle_rounded,
+                    color: SegueColors.textDim,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

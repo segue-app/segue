@@ -1,3 +1,6 @@
+import 'friendly_error.dart';
+import 'segue_sheet.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +11,7 @@ import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
 import 'artwork.dart';
 import 'motion.dart';
+
 import 'package:segue_core/track.dart';
 
 import 'package:segue_core/l10n.dart';
@@ -17,16 +21,9 @@ import '../../core/sync/sync.dart';
 
 /// "Слушать вместе": start a session, join one, see who listens and what's
 /// next.
-Future<void> showJamSheet(BuildContext context) => showModalBottomSheet<void>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  backgroundColor: SegueColors.surface,
-  showDragHandle: true,
-  constraints: const BoxConstraints(maxWidth: 560),
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-  ),
+Future<void> showJamSheet(BuildContext context) => showSegueSheet<void>(
+  context,
+  maxWidth: 560,
   builder: (_) => const _JamSheet(),
 );
 
@@ -58,7 +55,7 @@ class _JamSheetState extends ConsumerState<_JamSheet> {
     try {
       await f();
     } catch (e) {
-      _error = '$e'.replaceFirst('Bad state: ', '');
+      _error = friendlyError(e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -95,12 +92,9 @@ class _JamSheetState extends ConsumerState<_JamSheet> {
   Widget _title(String text, String sub) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text(
-        text,
-        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-      ),
+      Text(text, style: SegueText.sheet),
       const SizedBox(height: 4),
-      Text(sub, style: const TextStyle(color: SegueColors.textDim)),
+      Text(sub, style: TextStyle(color: SegueColors.textDim)),
       const SizedBox(height: 18),
     ],
   );
@@ -158,7 +152,7 @@ class _JamSheetState extends ConsumerState<_JamSheet> {
       ),
       if (_error != null) ...[
         const SizedBox(height: 10),
-        Text(_error!, style: const TextStyle(color: Color(0xFFFF6B81))),
+        Text(_error!, style: const TextStyle(color: SegueColors.danger)),
       ],
     ],
   );
@@ -255,7 +249,7 @@ class _JamSheetState extends ConsumerState<_JamSheet> {
             ),
             subtitle: Text(
               t.artist,
-              style: const TextStyle(color: SegueColors.textDim),
+              style: TextStyle(color: SegueColors.textDim),
             ),
           ),
       ],

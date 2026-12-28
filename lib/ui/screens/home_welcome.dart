@@ -83,7 +83,8 @@ class _Welcome extends StatelessWidget {
                       horizontal: 20,
                       vertical: 12,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: surface(
+                      context,
                       color: Colors.white.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(22),
                     ),
@@ -110,7 +111,8 @@ class _Welcome extends StatelessWidget {
                       horizontal: 20,
                       vertical: 12,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: surface(
+                      context,
                       color: Colors.white.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(22),
                     ),
@@ -222,18 +224,19 @@ class _QuickTile extends ConsumerWidget {
         final accent = mine
             ? ref.watch(currentColorsProvider.select((c) => c.accent))
             : SegueColors.text;
-        return _tile(mine, playing, accent);
+        return _tile(context, mine, playing, accent);
       },
     );
   }
 
-  Widget _tile(bool mine, bool playing, Color accent) {
+  Widget _tile(BuildContext context, bool mine, bool playing, Color accent) {
     return PressScale(
       scale: 0.97,
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(
+        decoration: surface(
+          context,
           color: mine
               ? accent.withValues(alpha: 0.14)
               : Colors.white.withValues(alpha: 0.06),
@@ -258,10 +261,7 @@ class _QuickTile extends ConsumerWidget {
                   ),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      color: SegueColors.textDim,
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: SegueColors.textDim, fontSize: 12),
                   ),
                 ],
               ),

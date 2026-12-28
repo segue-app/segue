@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:segue/core/player/gain.dart';
@@ -158,11 +157,22 @@ void main() {
       });
     });
 
-    test('end of track is a flag, not a timer', () {
-      final t = SleepTimer(onGain: () {}, onStop: () {});
-      t.set(null, endOfTrack: true);
-      expect(t.afterTrack.value, isTrue);
-      expect(t.at.value, isNull);
+    // "Until the end of this song" is tested on the real player in
+    // player_handler_test (it's the handler that stops there); here only
+    // that choosing it leaves no countdown running.
+    test('end of track sets no countdown', () {
+      fakeAsync((async) {
+        var stopped = 0;
+        final t = SleepTimer(onGain: () {}, onStop: () => stopped++);
+        t.set(const Duration(minutes: 5));
+        t.set(null, endOfTrack: true);
+        expect(t.afterTrack.value, isTrue);
+        expect(t.at.value, isNull);
+        async.elapse(const Duration(hours: 1));
+        // The earlier 5-minute timer was replaced, not left to fire.
+        expect(stopped, 0);
+        expect(t.gain, 1);
+      });
     });
   });
 }

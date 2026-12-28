@@ -35,7 +35,7 @@ class LightsPanel extends ConsumerWidget {
               subtitle: Text(
                 'Ленты, лампы и RGB-подсветка компьютера вспыхивают на ударах. Удары известны заранее, поэтому свет приходит вместе с ними, а не после'
                     .tr,
-                style: const TextStyle(color: SegueColors.textDim),
+                style: TextStyle(color: SegueColors.textDim),
               ),
               trailing: Switch(
                 value: on,
@@ -75,7 +75,7 @@ class LightsPanel extends ConsumerWidget {
                         : d.status,
                     style: TextStyle(
                       color: d.status.startsWith('error')
-                          ? Colors.redAccent
+                          ? SegueColors.danger
                           : SegueColors.textDim,
                     ),
                   ),
@@ -132,10 +132,7 @@ class LightsPanel extends ConsumerWidget {
                 child: Text(
                   'OpenRGB управляет подсветкой клавиатур, мышей и ПК почти всех марок: включи в нём «SDK Server». Govee: включи «LAN Control» в приложении Govee.'
                       .tr,
-                  style: const TextStyle(
-                    color: SegueColors.textDim,
-                    fontSize: 12.5,
-                  ),
+                  style: TextStyle(color: SegueColors.textDim, fontSize: 12.5),
                 ),
               ),
             ],
@@ -230,7 +227,7 @@ class _LatencyState extends State<_Latency> {
     subtitle: Text(
       'Если свет спешит или опаздывает: с Bluetooth-колонками звук идёт позже'
           .tr,
-      style: const TextStyle(color: SegueColors.textDim, fontSize: 12.5),
+      style: TextStyle(color: SegueColors.textDim, fontSize: 12.5),
     ),
     trailing: SizedBox(
       width: 230,

@@ -48,14 +48,26 @@ class NotchBridge {
         (args['value'] as num?)?.toDouble(),
       );
     });
-    player.stateChanges.listen((_) => refresh());
-    player.mediaItem.listen((_) => refresh());
-    player.playingStream.listen((_) => refresh());
+    _subs.addAll([
+      player.stateChanges.listen((_) => refresh()),
+      player.mediaItem.listen((_) => refresh()),
+      player.playingStream.listen((_) => refresh()),
+    ]);
     player.output.addListener(refresh);
   }
 
+  final _subs = <StreamSubscription<Object?>>[];
+
+  /// Lets go of the player: a new bridge (the app rebuilt, e.g. another
+  /// language) must not leave this one sending updates as well.
   void dispose() {
     _debounce?.cancel();
+    for (final s in _subs) {
+      s.cancel();
+    }
+    _subs.clear();
+    player.output.removeListener(refresh);
+    if (supported) _channel.setMethodCallHandler(null);
   }
 
   set accent(Color c) {
@@ -90,6 +102,16 @@ class NotchBridge {
       await _channel.invokeMethod('desktopWidget', {'value': on});
     } catch (e) {
       debugPrint('desktop widget: $e');
+    }
+  }
+
+  /// The main window stays above the others.
+  Future<void> setAlwaysOnTop(bool on) async {
+    if (!supported) return;
+    try {
+      await _channel.invokeMethod('alwaysOnTop', {'value': on});
+    } catch (e) {
+      debugPrint('always on top: $e');
     }
   }
 

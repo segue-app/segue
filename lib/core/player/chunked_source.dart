@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 /// Local HTTP proxy that serves a remote file in small range requests.
@@ -15,6 +16,10 @@ class ChunkProxy {
   HttpServer? _server;
   final _client = http.Client();
   final _files = <String, (Uri, int)>{};
+
+  /// How to get a fresh link to the same file, per local link.
+  final _refresh = <String, Future<(Uri, int)?> Function()>{};
+  final _refreshing = <String, Future<bool>>{};
   final _tees = <String, _Tee>{};
   var _next = 0;
   static const _chunk = 512 * 1024;
@@ -25,12 +30,21 @@ class ChunkProxy {
   Directory? teeDir;
 
   /// A local URL for [url] of [length] bytes. [mime] names the kept file.
-  Future<Uri> wrap(Uri url, int length, {String? mime}) async {
+  /// [refresh]: a new link to the same file, when [url] stops serving it
+  /// part way (YouTube links expire, some serve only the first megabyte).
+  Future<Uri> wrap(
+    Uri url,
+    int length, {
+    String? mime,
+    Future<(Uri, int)?> Function()? refresh,
+  }) async {
     final server = _server ??= await _start();
     final id = '${_next++}';
     _files[id] = (url, length);
+    if (refresh != null) _refresh[id] = refresh;
     // A long session wrapped hundreds of songs: old links are long dead.
     while (_files.length > 32) {
+      _refresh.remove(_files.keys.first);
       _files.remove(_files.keys.first);
     }
     final dir = teeDir;
@@ -61,14 +75,46 @@ class ChunkProxy {
     return s;
   }
 
+  /// Swaps [id]'s link for a fresh one to the same file, once at a time
+  /// however many requests need it. False: there's none (or it's another
+  /// file, which can't go on from the same byte).
+  Future<bool> _renew(String id, Uri dead) {
+    final get = _refresh[id];
+    if (get == null) return Future.value(false);
+    return _refreshing[id] ??= () async {
+      try {
+        final now = _files[id];
+        if (now == null) return false;
+        if (now.$1 != dead) return true; // another request renewed it
+        final fresh = await get().timeout(const Duration(seconds: 25));
+        if (fresh == null || fresh.$2 != now.$2) {
+          debugPrint('stream: no fresh link to the same file');
+          return false;
+        }
+        _files[id] = (fresh.$1, now.$2);
+        debugPrint('stream: fresh link, going on');
+        return true;
+      } catch (e) {
+        debugPrint('stream: fresh link failed: $e');
+        return false;
+      } finally {
+        // One try per dead link: the next failure may ask again.
+        unawaited(
+          Future<void>.delayed(Duration.zero, () => _refreshing.remove(id)),
+        );
+      }
+    }();
+  }
+
   Future<void> _serve(HttpRequest req) async {
     final res = req.response;
-    final entry = _files[req.uri.pathSegments.last];
+    final id = req.uri.pathSegments.last;
+    final entry = _files[id];
     if (entry == null) {
       res.statusCode = 404;
       return res.close();
     }
-    final (url, length) = entry;
+    var (url, length) = entry;
     var from = 0, to = length - 1;
     final range = RegExp(r'bytes=(\d*)-(\d*)')
         .firstMatch(req.headers.value('range') ?? '');
@@ -90,19 +136,40 @@ class ChunkProxy {
       while (pos <= to) {
         final last = (pos + _chunk - 1).clamp(0, to);
         List<int>? bytes;
-        for (var attempt = 0; attempt < 3 && bytes == null; attempt++) {
-          try {
-            final r = await _client
-                .get(url, headers: {'Range': 'bytes=$pos-$last'})
-                .timeout(const Duration(seconds: 15));
-            if (r.statusCode == 200 || r.statusCode == 206) bytes = r.bodyBytes;
-          } catch (_) {}
+        Object? why;
+        Future<void> fetch() async {
+          for (var attempt = 0; attempt < 3 && bytes == null; attempt++) {
+            try {
+              final r = await _client
+                  .get(url, headers: {'Range': 'bytes=$pos-$last'})
+                  .timeout(const Duration(seconds: 15));
+              if (r.statusCode == 200 || r.statusCode == 206) {
+                bytes = r.bodyBytes;
+              } else {
+                why = 'HTTP ${r.statusCode}';
+                // Refused, not busy: asking the same link again won't help.
+                if (r.statusCode == 403 || r.statusCode == 404) break;
+              }
+            } catch (e) {
+              why = e;
+            }
+          }
         }
-        if (bytes == null || bytes.isEmpty) break;
-        _tees[req.uri.pathSegments.last]?.write(pos, bytes);
-        res.add(bytes);
+
+        await fetch();
+        if (bytes == null) {
+          debugPrint('stream: bytes $pos-$last of $length refused ($why)');
+          if (await _renew(id, url)) {
+            url = _files[id]?.$1 ?? url;
+            await fetch();
+          }
+        }
+        if (bytes == null || bytes!.isEmpty) break;
+        final got = bytes!;
+        _tees[id]?.write(pos, got);
+        res.add(got);
         await res.flush();
-        pos += bytes.length;
+        pos += got.length;
       }
     } catch (_) {
       // Player closed the connection (seek): nothing to do.

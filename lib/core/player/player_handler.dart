@@ -68,13 +68,17 @@ abstract interface class PlaybackControl {
 class SegueAudioHandler extends BaseAudioHandler
     with SeekHandler
     implements PlaybackControl {
-  SegueAudioHandler(this._sources)
-    : _player = Player(
-        configuration: const PlayerConfiguration(
-          title: 'Segue',
-          logLevel: MPVLogLevel.warn,
-        ),
-      ) {
+  SegueAudioHandler(
+    this._sources, {
+    @visibleForTesting PlatformPlayer Function()? engine,
+  }) : _engine = engine,
+       _player = Player(
+         configuration: const PlayerConfiguration(
+           title: 'Segue',
+           logLevel: MPVLogLevel.warn,
+         ),
+         platformPlayer: engine?.call(),
+       ) {
     final s = _player.stream;
     // "Until the end of this track" must not slide into the queued next.
     sleepAfterTrack.addListener(() {
@@ -196,6 +200,9 @@ class SegueAudioHandler extends BaseAudioHandler
   final Map<SourceKind, MusicSource> _sources;
   final Player _player;
 
+  /// Tests play through a stand-in for mpv; the app always through mpv.
+  final PlatformPlayer Function()? _engine;
+
   final List<Track> _tracks = [];
   int _index = -1;
   int _loadToken = 0;
@@ -238,8 +245,36 @@ class SegueAudioHandler extends BaseAudioHandler
   Stream<bool> get playingStream => _playingCtl.stream;
   final _playingCtl = StreamController<bool>.broadcast();
 
-  /// Last error message (e.g. a stream that failed to resolve), or null.
-  final errors = StreamController<String>.broadcast();
+  /// Songs that couldn't be played, and why (null: not known), for a
+  /// notice that offers what helps.
+  /// [stopped]: several in a row failed, so the queue stopped there
+  /// instead of running through every song (offline, YouTube blocked).
+  final unplayable =
+      StreamController<({Track track, Why? why, bool stopped})>.broadcast();
+
+  /// Songs in a row that failed to open; a song that opens resets it.
+  int _failsInRow = 0;
+
+  /// What to say about [track] not playing, by [why].
+  static String unplayableText(Track track, Why? why) => switch (why) {
+    Why.region => '«{0}» недоступен в твоей стране'.trArgs([track.title]),
+    Why.removed => '«{0}» удалён или закрыт на YouTube'.trArgs([track.title]),
+    Why.notFound => 'Не нашёл «{0}» ни на YouTube, ни на SoundCloud'.trArgs([
+      track.title,
+    ]),
+    Why.unreachable =>
+      'YouTube не отвечает из этой сети: «{0}» не открылся'.trArgs([
+        track.title,
+      ]),
+    _ => 'Не удалось воспроизвести «{0}»'.trArgs([track.title]),
+  };
+
+  /// What to say when the queue stopped after several failures.
+  static String stoppedText(Why? why) => switch (why) {
+    Why.unreachable =>
+      'Остановил воспроизведение: YouTube не отвечает из этой сети'.tr,
+    _ => 'Остановил воспроизведение: несколько треков подряд не открылись'.tr,
+  };
 
   /// Called once a track actually starts playing (for listening history).
   void Function(Track track)? onTrackStarted;
@@ -347,12 +382,34 @@ class SegueAudioHandler extends BaseAudioHandler
   int _warming = 0;
   Timer? _afterNext;
 
-  /// A URL libmpv can open for [info] (through the local proxies).
+  /// Streams libmpv opens itself go through the user's proxy too
+  /// (NetProxy); the local stream proxies stay direct (no_proxy).
+  Future<void> useHttpProxy(String proxy) async {
+    _httpProxy = proxy;
+    await _mpv('http-proxy', proxy);
+    final tail = _tail?.platform;
+    if (tail is NativePlayer) await tail.setProperty('http-proxy', proxy);
+  }
+
+  String _httpProxy = '';
+
+  /// A fresh link to the file of [t] for the chunk proxy (see
+  /// ChunkProxy.wrap), when the first one stops part way.
+  Future<StreamInfo> Function()? _freshFile(Track t) {
+    final src = _sources[t.source];
+    if (src is! FileSource) return null;
+    final files = src as FileSource;
+    return () => files.resolveFile(t);
+  }
+
+  /// The address mpv opens for [info] (integration tests).
+  @visibleForTesting
   static Future<String> playableUri(StreamInfo info) => _playableUri(info);
 
   static Future<String> _playableUri(
     StreamInfo info, {
     bool proxy = true,
+    Future<StreamInfo> Function()? fresh,
   }) async {
     if (info.url.isScheme('file')) return info.url.toFilePath();
     if (info.hls) {
@@ -365,6 +422,13 @@ class SegueAudioHandler extends BaseAudioHandler
         info.url,
         info.contentLength!,
         mime: info.mimeType,
+        refresh: fresh == null
+            ? null
+            : () async {
+                final f = await fresh();
+                final len = f.contentLength;
+                return f.hls || len == null ? null : (f.url, len);
+              },
       )).toString();
     }
     return info.url.toString();

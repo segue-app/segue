@@ -1,4 +1,9 @@
+import 'segue_sheet.dart';
+
 import 'package:file_picker/file_picker.dart';
+
+import 'liquid_glass.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -14,19 +19,11 @@ import 'package:segue_core/l10n.dart';
 
 /// "Перенести всю библиотеку": all likes and playlists from Yandex Music or
 /// Spotify at once.
-Future<void> showLibraryImport(BuildContext context) =>
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      backgroundColor: SegueColors.surface,
-      showDragHandle: true,
-      constraints: const BoxConstraints(maxWidth: 600),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (_) => const _LibraryImport(),
-    );
+Future<void> showLibraryImport(BuildContext context) => showSegueSheet<void>(
+  context,
+  maxWidth: 600,
+  builder: (_) => const _LibraryImport(),
+);
 
 class _LibraryImport extends ConsumerStatefulWidget {
   const _LibraryImport();
@@ -116,19 +113,17 @@ class _LibraryImportState extends ConsumerState<_LibraryImport> {
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
+      decoration: surface(
+        context,
         color: Colors.white.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            title,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
-          ),
+          Text(title, style: SegueText.title),
           const SizedBox(height: 4),
-          Text(sub, style: const TextStyle(color: SegueColors.textDim)),
+          Text(sub, style: TextStyle(color: SegueColors.textDim)),
           const SizedBox(height: 12),
           ...children,
         ],
@@ -140,10 +135,7 @@ class _LibraryImportState extends ConsumerState<_LibraryImport> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Перенести всю библиотеку'.tr,
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
-            ),
+            Text('Перенести всю библиотеку'.tr, style: SegueText.sheet),
             const SizedBox(height: 4),
             Text(
               'Все лайки и плейлисты разом. Уже лайкнутое не задвоится.'.tr,
@@ -232,12 +224,12 @@ class _LibraryImportState extends ConsumerState<_LibraryImport> {
                 ],
               ),
             if (_error != null)
-              Text(_error!, style: const TextStyle(color: Color(0xFFFF6B81))),
+              Text(_error!, style: const TextStyle(color: SegueColors.danger)),
             if (_done != null)
               Text(
                 _done!,
                 style: const TextStyle(
-                  color: Color(0xFF5BD68A),
+                  color: SegueColors.success,
                   fontWeight: FontWeight.w600,
                 ),
               ),

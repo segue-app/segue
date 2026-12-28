@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'liquid_glass.dart';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -145,7 +147,8 @@ class _HoverVolumeState extends ConsumerState<HoverVolume> {
         width: 44,
         height: 168,
         padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
+        decoration: surface(
+          context,
           color: const Color(0xF0222226),
           borderRadius: BorderRadius.circular(22),
           border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
@@ -167,32 +170,17 @@ class _HoverVolumeState extends ConsumerState<HoverVolume> {
                 fontFeatures: [FontFeature.tabularFigures()],
               ),
             ),
+            const SizedBox(height: 6),
             Expanded(
-              child: RotatedBox(
-                quarterTurns: 3,
-                child: SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    trackHeight: 4,
-                    thumbShape: const RoundSliderThumbShape(
-                      enabledThumbRadius: 6,
-                    ),
-                    overlayShape: const RoundSliderOverlayShape(
-                      overlayRadius: 12,
-                    ),
-                    activeTrackColor: accent,
-                    inactiveTrackColor: Colors.white.withValues(alpha: 0.14),
-                    thumbColor: Colors.white,
-                  ),
-                  child: Slider(
-                    value: v,
-                    onChanged: _set,
-                    onChangeStart: (_) => _dragging = true,
-                    onChangeEnd: (_) {
-                      _dragging = false;
-                      if (!_touch) _leave();
-                    },
-                  ),
-                ),
+              child: _VerticalLevel(
+                value: v,
+                color: accent,
+                onChanged: _set,
+                onStart: () => _dragging = true,
+                onEnd: () {
+                  _dragging = false;
+                  if (!_touch) _leave();
+                },
               ),
             ),
           ],
@@ -293,7 +281,8 @@ class _HoverVolumeState extends ConsumerState<HoverVolume> {
                   child: Container(
                     width: widget.size,
                     height: widget.size,
-                    decoration: BoxDecoration(
+                    decoration: surface(
+                      context,
                       shape: BoxShape.circle,
                       color: Colors.white.withValues(alpha: 0.1),
                     ),
@@ -314,4 +303,88 @@ class _HoverVolumeState extends ConsumerState<HoverVolume> {
       ),
     );
   }
+}
+
+/// The popup's slider, drawn by hand: a Material slider turned on its side
+/// kept its own gaps and padding, so its knob stood off the coloured part
+/// and a tap landed beside where it pointed. Here the knob sits exactly on
+/// the top of the fill, a tap sets the level where it lands, and a drag
+/// moves it by as much as the finger moves.
+class _VerticalLevel extends StatelessWidget {
+  const _VerticalLevel({
+    required this.value,
+    required this.color,
+    required this.onChanged,
+    required this.onStart,
+    required this.onEnd,
+  });
+
+  final double value;
+  final Color color;
+  final ValueChanged<double> onChanged;
+  final VoidCallback onStart;
+  final VoidCallback onEnd;
+
+  /// Room above and below the track for the knob.
+  static const _knob = 7.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final track = (box.maxHeight - 2 * _knob).clamp(1.0, double.infinity);
+      double at(double y) => (1 - (y - _knob) / track).clamp(0.0, 1.0);
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (d) => onChanged(at(d.localPosition.dy)),
+        onVerticalDragStart: (d) {
+          onStart();
+          onChanged(at(d.localPosition.dy));
+        },
+        onVerticalDragUpdate: (d) => onChanged(at(d.localPosition.dy)),
+        onVerticalDragEnd: (_) => onEnd(),
+        onVerticalDragCancel: onEnd,
+        child: CustomPaint(
+          size: Size(box.maxWidth, box.maxHeight),
+          painter: _LevelPainter(value, color, _knob),
+        ),
+      );
+    },
+  );
+}
+
+class _LevelPainter extends CustomPainter {
+  _LevelPainter(this.value, this.color, this.knob);
+
+  final double value;
+  final Color color;
+  final double knob;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final x = size.width / 2;
+    final top = knob, bottom = size.height - knob;
+    final y = bottom - (bottom - top) * value;
+    const w = 5.0;
+    final r = const Radius.circular(w / 2);
+    canvas.drawRRect(
+      RRect.fromLTRBR(x - w / 2, top, x + w / 2, bottom, r),
+      Paint()..color = Colors.white.withValues(alpha: 0.14),
+    );
+    canvas.drawRRect(
+      RRect.fromLTRBR(x - w / 2, y, x + w / 2, bottom, r),
+      Paint()..color = color,
+    );
+    canvas.drawCircle(
+      Offset(x, y + 1),
+      knob,
+      Paint()
+        ..color = Colors.black.withValues(alpha: 0.3)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+    );
+    canvas.drawCircle(Offset(x, y), knob, Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(_LevelPainter old) =>
+      old.value != value || old.color != color;
 }

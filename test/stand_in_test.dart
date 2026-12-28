@@ -11,9 +11,13 @@ class _FakeSoundCloud extends SoundCloudSource {
   final List<Track> results;
   final queries = <String>[];
 
+  /// Fails searches, as when SoundCloud doesn't answer.
+  bool down = false;
+
   @override
   Future<List<Track>> search(String query, {int limit = 20}) async {
     queries.add(query);
+    if (down) throw StateError('SoundCloud down');
     return results;
   }
 }
@@ -52,6 +56,27 @@ void main() {
       _sc('2', 'Blinding Lights', 'The Weeknd', 30), // a preview
     ]);
     expect(await StandIn([sc]).find(wanted), isNull);
+  });
+
+  test(
+    'SoundCloud down once: asked again next time, not given up on',
+    () async {
+      final sc = _FakeSoundCloud([
+        _sc('2', 'Blinding Lights', 'The Weeknd', 201),
+      ])..down = true;
+      final standIn = StandIn([sc]);
+      expect(await standIn.find(wanted), isNull);
+      sc.down = false;
+      expect((await standIn.find(wanted))?.id, '2');
+    },
+  );
+
+  test('a song that isn\'t there is asked about once', () async {
+    final sc = _FakeSoundCloud([]);
+    final standIn = StandIn([sc]);
+    await standIn.find(wanted);
+    await standIn.find(wanted);
+    expect(sc.queries, hasLength(1));
   });
 
   test('a YouTube title becomes song and artist', () {

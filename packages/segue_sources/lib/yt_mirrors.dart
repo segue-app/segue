@@ -29,18 +29,40 @@ class YtMirrors {
 
   static const _timeout = Duration(seconds: 8);
 
+  /// The time (tests move it).
+  @visibleForTesting
+  DateTime Function() clock = DateTime.now;
+
   List<_Mirror>? _list;
   DateTime _listAt = DateTime(0);
 
-  /// The mirror that last answered, tried first next time.
-  _Mirror? _good;
+  /// The user's own mirrors (Piped or Invidious), asked before the public
+  /// ones. Which kind isn't asked: each is tried as both.
+  List<String> own = const [];
+
+  /// Mirrors that answered, best first: kept between launches
+  /// ([remembered] at start, [onGood] when it changes).
+  final _good = <String>[];
+  void Function(List<String> good)? onGood;
+  set remembered(List<String> bases) => _good
+    ..clear()
+    ..addAll(bases.take(8));
+
+  /// Mirrors that failed lately, skipped until then.
+  final _downUntil = <String, DateTime>{};
+  final _fails = <String, int>{};
+
+  /// Asked at once; the next ones only if these don't answer soon.
+  static const _wave = 4;
+  static const _waveGap = Duration(milliseconds: 2500);
 
   Future<List<_Mirror>> _mirrors() async {
     if (_list != null &&
-        DateTime.now().difference(_listAt) < const Duration(hours: 6)) {
+        clock().difference(_listAt) < const Duration(hours: 6)) {
       return _list!;
     }
-    final out = <_Mirror>[for (final p in _piped) _Mirror(p, piped: true)];
+    var inv = <_Mirror>[];
+    var fetched = false;
     try {
       final res = await _http
           .get(
@@ -52,41 +74,148 @@ class YtMirrors {
       for (final e in jsonDecode(res.body) as List) {
         final info = (e as List)[1] as Map;
         if (info['type'] == 'https' && info['api'] == true) {
-          out.insert(0, _Mirror('${info['uri']}', piped: false));
+          // Most used first, as the directory sorts them.
+          inv.add(_Mirror('${info['uri']}', piped: false));
         }
       }
+      fetched = inv.isNotEmpty;
     } catch (_) {}
-    _listAt = DateTime.now();
-    return _list = out;
+    if (fetched) {
+      _listAt = clock();
+    } else {
+      // The directory didn't answer (offline at launch, it's down): keep
+      // what was known and ask again in a minute, not in six hours.
+      inv = [
+        for (final m in _list ?? const <_Mirror>[])
+          if (!m.piped) m,
+      ];
+      _listAt = clock().subtract(
+        const Duration(hours: 6) - const Duration(minutes: 1),
+      );
+    }
+    return _list = [...inv, for (final p in _piped) _Mirror(p, piped: true)];
   }
 
-  /// Every mirror at once; the first good answer wins.
-  Future<T> _first<T>(Future<T?> Function(_Mirror m) ask) async {
+  /// The order to ask in: own mirrors, those that answered before, the
+  /// rest; none that failed a moment ago.
+  @visibleForTesting
+  Future<List<String>> order() async => [
+    for (final m in await _ordered()) '${m.piped ? 'piped' : 'inv'} ${m.base}',
+  ];
+
+  Future<List<_Mirror>> _ordered() async {
+    final now = DateTime.now();
+    bool up(_Mirror m) => !(_downUntil[m.base]?.isAfter(now) ?? false);
+    final mine = [
+      for (final b in own) ...[
+        _Mirror(_clean(b), piped: false),
+        _Mirror(_clean(b), piped: true),
+      ],
+    ];
     final all = await _mirrors();
-    final order = [?_good, ...all.where((m) => m != _good)];
-    final done = Completer<T>();
-    var left = order.length;
-    for (final m in order) {
-      ask(m)
-          .timeout(_timeout)
-          .then((v) {
-            if (v != null && !done.isCompleted) {
-              _good = m;
-              done.complete(v);
-            }
-          }, onError: (Object _) {})
-          .whenComplete(() {
-            if (--left == 0 && !done.isCompleted) {
-              done.completeError(StateError('no mirror answered'));
-            }
-          });
+    final known = {for (final m in all) m.base: m};
+    // Remembered from earlier, even when today's directory didn't come.
+    final good = [for (final b in _good) known[b] ?? _Mirror(b, piped: false)];
+    final seen = <_Mirror>{};
+    // Own mirrors always: a self-run one is worth waiting for.
+    return [
+      ...mine.where(seen.add),
+      ...good.where(up).where(seen.add),
+      ...all.where(up).where(seen.add),
+    ];
+  }
+
+  static String _clean(String base) {
+    var b = base.trim();
+    if (!b.contains('://')) b = 'https://$b';
+    while (b.endsWith('/')) {
+      b = b.substring(0, b.length - 1);
     }
-    return done.future.timeout(const Duration(seconds: 15));
+    return b;
+  }
+
+  void _answered(_Mirror m) {
+    _fails.remove(m.base);
+    _downUntil.remove(m.base);
+    if (own.map(_clean).contains(m.base)) return;
+    if (_good.isNotEmpty && _good.first == m.base) return;
+    _good
+      ..remove(m.base)
+      ..insert(0, m.base);
+    if (_good.length > 8) _good.removeLast();
+    onGood?.call(List.of(_good));
+  }
+
+  void _failed(_Mirror m) {
+    // Longer each time it fails in a row: 2, 4, 8… minutes, at most 2 h.
+    final n = (_fails[m.base] ?? 0) + 1;
+    _fails[m.base] = n;
+    _downUntil[m.base] = DateTime.now().add(
+      Duration(minutes: (1 << n).clamp(2, 120)),
+    );
+    if (_good.remove(m.base)) onGood?.call(List.of(_good));
+  }
+
+  /// A few mirrors at a time, best first; the first good answer wins.
+  /// The next few join only if those haven't answered in [_waveGap].
+  /// [emptyIsFine]: a mirror with nothing to say (a search without
+  /// results) still works; only errors count against it.
+  Future<T> _first<T>(
+    Future<T?> Function(_Mirror m) ask, {
+    bool emptyIsFine = false,
+  }) async {
+    final order = await _ordered();
+    if (order.isEmpty) throw StateError('no mirror answered');
+    final done = Completer<T>();
+    var started = 0, left = 0;
+    // Own mirrors on their own first: the public ones only if they fail
+    // or keep it waiting.
+    final mine = {for (final b in own) _clean(b)};
+    final ownFirst = order.takeWhile((m) => mine.contains(m.base)).length;
+    void next() {
+      if (done.isCompleted) return;
+      final size = started == 0 && ownFirst > 0 ? ownFirst : _wave;
+      final batch = order.skip(started).take(size).toList();
+      started += batch.length;
+      for (final m in batch) {
+        left++;
+        ask(m)
+            .timeout(_timeout)
+            .then((v) {
+              if (v == null) {
+                if (!emptyIsFine) _failed(m);
+              } else {
+                _answered(m);
+                if (!done.isCompleted) done.complete(v);
+              }
+            }, onError: (Object _) => _failed(m))
+            .whenComplete(() {
+              left--;
+              if (done.isCompleted) return;
+              // All asked so far said no: don't wait for the gap.
+              if (left == 0 && started < order.length) next();
+              if (left == 0 && started >= order.length) {
+                done.completeError(StateError('no mirror answered'));
+              }
+            });
+      }
+    }
+
+    next();
+    final timer = Timer.periodic(_waveGap, (_) {
+      if (started < order.length) next();
+    });
+    try {
+      return await done.future.timeout(const Duration(seconds: 20));
+    } finally {
+      timer.cancel();
+    }
   }
 
   Future<Object?> _json(Uri uri) async {
     final res = await _http.get(uri).timeout(_timeout);
-    if (res.statusCode != 200) return null;
+    // A broken mirror, not an empty answer.
+    if (res.statusCode != 200) throw StateError('mirror ${res.statusCode}');
     return jsonDecode(res.body);
   }
 
@@ -127,7 +256,7 @@ class YtMirrors {
           ),
     ];
     return out.isEmpty ? null : out;
-  });
+  }, emptyIsFine: true);
 
   /// Audio files of a video, best first, as the mirrors hand them out
   /// (Invidious through itself, so they work where googlevideo doesn't).
@@ -189,10 +318,11 @@ class _Mirror {
   final bool piped;
 
   @override
-  bool operator ==(Object other) => other is _Mirror && other.base == base;
+  bool operator ==(Object other) =>
+      other is _Mirror && other.base == base && other.piped == piped;
 
   @override
-  int get hashCode => base.hashCode;
+  int get hashCode => Object.hash(base, piped);
 }
 
 @immutable

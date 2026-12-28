@@ -1,3 +1,5 @@
+import 'segue_sheet.dart';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -9,19 +11,17 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/diag/app_log.dart';
 import '../../core/diag/net_check.dart';
 import '../../core/integrations/updates.dart';
+
 import 'package:segue_core/l10n.dart';
+
 import '../../core/sources/sources.dart';
 import '../theme/theme.dart';
+import 'network_sheet.dart';
 
 /// Checks every service from this network and says what a VPN would fix.
-Future<void> showNetCheckSheet(BuildContext context) => showModalBottomSheet(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  backgroundColor: SegueColors.surface,
-  shape: const RoundedRectangleBorder(
-    borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-  ),
+Future<void> showNetCheckSheet(BuildContext context) => showSegueSheet(
+  context,
+  handle: false,
   builder: (_) => const _NetCheckSheet(),
 );
 
@@ -60,7 +60,7 @@ class _NetCheckSheetState extends ConsumerState<_NetCheckSheet> {
   /// What to do about what failed, in plain words.
   List<String> _advice() => [
     if (_failed(NetCheck.names[0]) || _failed(NetCheck.names[1]))
-      'YouTube не открывается из этой сети: в некоторых странах (например, в России) он заблокирован или замедлен. Без него не играет большая часть треков. Помогает VPN.'
+      'YouTube не открывается из этой сети: в некоторых странах (например, в России) он заблокирован или замедлен. Без него не играет большая часть треков. Помогает VPN, свой прокси или своё зеркало («Прокси и зеркала» ниже).'
           .tr,
     if (_failed(NetCheck.names[2]))
       'SoundCloud недоступен из этой сети. Треки с него не будут играть.'.tr,
@@ -137,14 +137,11 @@ class _NetCheckSheetState extends ConsumerState<_NetCheckSheet> {
               ),
             ),
             const SizedBox(height: 16),
-            Text(
-              'Проверка связи'.tr,
-              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-            ),
+            Text('Проверка связи'.tr, style: SegueText.sheet),
             const SizedBox(height: 4),
             Text(
               'Что открывается из твоей сети прямо сейчас'.tr,
-              style: const TextStyle(color: SegueColors.textDim),
+              style: TextStyle(color: SegueColors.textDim),
             ),
             const SizedBox(height: 12),
             for (final n in NetCheck.names) _row(n, _results[n]),
@@ -162,6 +159,11 @@ class _NetCheckSheetState extends ConsumerState<_NetCheckSheet> {
               runSpacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
+                TextButton.icon(
+                  icon: const Icon(Icons.vpn_lock_rounded, size: 18),
+                  label: Text('Прокси и зеркала'.tr),
+                  onPressed: () => showNetworkSheet(context),
+                ),
                 TextButton.icon(
                   icon: const Icon(Icons.bug_report_outlined, size: 18),
                   label: Text('Сообщить о проблеме'.tr),
@@ -206,7 +208,7 @@ class _NetCheckSheetState extends ConsumerState<_NetCheckSheet> {
               : Icon(
                   r.ok ? Icons.check_circle_rounded : Icons.error_rounded,
                   size: 22,
-                  color: r.ok ? const Color(0xFF5BD68A) : Colors.redAccent,
+                  color: r.ok ? SegueColors.success : SegueColors.danger,
                 ),
         ),
         const SizedBox(width: 12),
@@ -221,10 +223,7 @@ class _NetCheckSheetState extends ConsumerState<_NetCheckSheet> {
               if (r != null && !r.ok && r.error != null)
                 Text(
                   r.error!,
-                  style: const TextStyle(
-                    color: SegueColors.textDim,
-                    fontSize: 12.5,
-                  ),
+                  style: TextStyle(color: SegueColors.textDim, fontSize: 12.5),
                 ),
             ],
           ),
@@ -232,7 +231,7 @@ class _NetCheckSheetState extends ConsumerState<_NetCheckSheet> {
         if (r?.ms != null)
           Text(
             '{0} мс'.trArgs([r!.ms!]),
-            style: const TextStyle(color: SegueColors.textDim, fontSize: 12.5),
+            style: TextStyle(color: SegueColors.textDim, fontSize: 12.5),
           ),
       ],
     ),

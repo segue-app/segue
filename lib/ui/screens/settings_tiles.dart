@@ -11,7 +11,7 @@ class _Section extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(6, 26, 6, 6),
     child: Text(
       text.toUpperCase(),
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 12,
         letterSpacing: 1.2,
         fontWeight: FontWeight.w800,
@@ -33,7 +33,7 @@ class _Tile extends StatelessWidget {
     title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
     subtitle: subtitle == null
         ? null
-        : Text(subtitle!, style: const TextStyle(color: SegueColors.textDim)),
+        : Text(subtitle!, style: TextStyle(color: SegueColors.textDim)),
     trailing: trailing,
   );
 }
@@ -80,7 +80,7 @@ class _Slider extends StatelessWidget {
           child: Text(
             label,
             textAlign: TextAlign.end,
-            style: const TextStyle(color: SegueColors.textDim),
+            style: TextStyle(color: SegueColors.textDim),
           ),
         ),
       ],
@@ -178,8 +178,6 @@ class _LastFmDialogState extends State<_LastFmDialog> {
           ),
         );
     return AlertDialog(
-      backgroundColor: SegueColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       title: const Text('Last.fm'),
       content: SizedBox(
         width: 380,
@@ -204,7 +202,10 @@ class _LastFmDialogState extends State<_LastFmDialog> {
               field(_user, 'Логин Last.fm'.tr),
               field(_pass, 'Пароль'.tr, hide: true),
               if (_error != null)
-                Text(_error!, style: const TextStyle(color: Color(0xFFFF6B81))),
+                Text(
+                  _error!,
+                  style: const TextStyle(color: SegueColors.danger),
+                ),
             ],
           ),
         ),
@@ -240,7 +241,8 @@ class _Hotkeys extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
+      decoration: surface(
+        context,
         color: Colors.white.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(22),
       ),
@@ -257,7 +259,8 @@ class _Hotkeys extends StatelessWidget {
                       horizontal: 10,
                       vertical: 4,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: surface(
+                      context,
                       color: Colors.white.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(8),
                     ),
@@ -373,10 +376,7 @@ class _NavTile extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         leading: Icon(icon),
         title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(
-          subtitle,
-          style: const TextStyle(color: SegueColors.textDim),
-        ),
+        subtitle: Text(subtitle, style: TextStyle(color: SegueColors.textDim)),
         trailing: const Icon(Icons.chevron_right_rounded),
         onTap: onTap,
       ),
@@ -552,10 +552,43 @@ class _SharedPrefsState extends ConsumerState<_SharedPrefs> {
                   .tr
             : 'У этого устройства свои настройки: изменения на других его не трогают'
                   .tr,
-        style: const TextStyle(color: SegueColors.textDim),
+        style: TextStyle(color: SegueColors.textDim),
       ),
       value: library.prefsShared,
       onChanged: (v) => setState(() => library.prefsShared = v),
+    );
+  }
+}
+
+/// Whether this device's look (theme, glass, backgrounds, motion) is the
+/// same as on the others. Only while settings are shared at all.
+class _LookShared extends ConsumerStatefulWidget {
+  const _LookShared();
+
+  @override
+  ConsumerState<_LookShared> createState() => _LookSharedState();
+}
+
+class _LookSharedState extends ConsumerState<_LookShared> {
+  @override
+  Widget build(BuildContext context) {
+    final library = ref.read(libraryProvider);
+    if (!library.prefsShared) return const SizedBox.shrink();
+    return SwitchListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+      title: Text(
+        'Одинаковое оформление на всех устройствах'.tr,
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+      subtitle: Text(
+        library.lookShared
+            ? 'Тема, стекло, фоны и анимации меняются везде сразу'.tr
+            : 'Тема, стекло, фоны и анимации свои на этом устройстве. Акцент, шрифт и текст песен общие'
+                  .tr,
+        style: TextStyle(color: SegueColors.textDim),
+      ),
+      value: library.lookShared,
+      onChanged: (v) => setState(() => library.lookShared = v),
     );
   }
 }

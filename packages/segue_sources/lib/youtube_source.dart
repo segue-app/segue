@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:youtube_explode_dart/youtube_explode_dart.dart' as yt;
 
 import 'package:segue_core/track.dart';
+
 import 'music_source.dart';
 import 'yt_mirrors.dart';
 
@@ -153,7 +154,9 @@ class YouTubeSource implements MusicSource, FileSource {
     final visitor = await _visitor('jNQXAC9IVRw');
     final res = await _http
         .post(
-          Uri.parse('https://www.youtube.com/youtubei/v1/next?prettyPrint=false'),
+          Uri.parse(
+            'https://www.youtube.com/youtubei/v1/next?prettyPrint=false',
+          ),
           headers: {
             'Content-Type': 'application/json',
             'User-Agent': _webUa,
@@ -267,22 +270,27 @@ class YouTubeSource implements MusicSource, FileSource {
   DateTime _downUntil = DateTime(0);
   bool get unreachable => DateTime.now().isBefore(_downUntil);
 
+  /// The network changed (a proxy on or off): YouTube is worth asking
+  /// again at once.
+  void networkChanged() => _downUntil = DateTime(0);
+
   @override
   Future<StreamInfo> resolveStream(Track track) =>
-      _withStandIn(track, () => resolveDirect(track));
+      withStandIn(songOf(track), () => resolveDirect(track));
 
   /// A whole .m4a file for downloading (HLS is for streaming only).
   @override
   Future<StreamInfo> resolveFile(Track track) =>
-      _withStandIn(track, () => resolveDirect(track, file: true));
+      withStandIn(songOf(track), () => resolveDirect(track, file: true));
 
-  Future<StreamInfo> _withStandIn(
-    Track track,
+  /// [own] first, SoundCloud's version of [wanted] when it fails; the
+  /// other way round while YouTube is known to be blocked here.
+  Future<StreamInfo> withStandIn(
+    Track wanted,
     Future<StreamInfo> Function() own,
   ) async {
     final other = standIn;
     if (other == null) return own();
-    final wanted = songOf(track);
     if (unreachable) {
       try {
         return await other(wanted);
@@ -303,17 +311,7 @@ class YouTubeSource implements MusicSource, FileSource {
 
   /// "Artist - Song (Official Video)" by "ArtistVEVO" → Song by Artist,
   /// to look the song up elsewhere.
-  static Track songOf(Track t) {
-    final dash = RegExp(r'\s[-–—]\s').firstMatch(t.title);
-    if (dash == null) return t;
-    return Track(
-      id: t.id,
-      source: t.source,
-      title: t.title.substring(dash.end).trim(),
-      artist: t.title.substring(0, dash.start).trim(),
-      duration: t.duration,
-    );
-  }
+  static Track songOf(Track t) => splitDashTitle(t);
 
   /// Only YouTube's own servers and its mirrors, never a stand-in.
   Future<StreamInfo> resolveDirect(Track track, {bool file = false}) async {
@@ -344,7 +342,10 @@ class YouTubeSource implements MusicSource, FileSource {
     if (offline >= 2) {
       _downUntil = DateTime.now().add(const Duration(minutes: 10));
     }
-    throw StateError('No playable YouTube stream for ${track.title}: $errors');
+    throw Unplayable(
+      Unplayable.classify(errors, network: offline >= 2),
+      'No playable YouTube stream for ${track.title}: $errors',
+    );
   }
 
   static bool _isNetwork(Object e) {
@@ -576,15 +577,18 @@ class YouTubeSource implements MusicSource, FileSource {
   Future<StreamInfo> _explodeFallback(String id) async {
     final done = Completer<StreamInfo>();
     var left = _fallbackClients.length;
+    final why = <String>[];
     for (final client in _fallbackClients) {
       unawaited(
-        _tryClient(id, client)
+        _tryClient(id, client, why)
             .then((info) {
               if (info != null && !done.isCompleted) done.complete(info);
             })
             .whenComplete(() {
               if (--left == 0 && !done.isCompleted) {
-                done.completeError(StateError('fallback clients exhausted'));
+                done.completeError(
+                  StateError('fallback clients exhausted: $why'),
+                );
               }
             }),
       );
@@ -592,13 +596,20 @@ class YouTubeSource implements MusicSource, FileSource {
     return done.future.timeout(const Duration(seconds: 20));
   }
 
-  Future<StreamInfo?> _tryClient(String id, yt.YoutubeApiClient client) async {
+  Future<StreamInfo?> _tryClient(
+    String id,
+    yt.YoutubeApiClient client,
+    List<String> why,
+  ) async {
     try {
       final manifest = await _client.videos.streams
           .getManifest(id, ytClients: [client])
           .timeout(const Duration(seconds: 12));
       final audio = manifest.audioOnly;
-      if (audio.isEmpty) return null;
+      if (audio.isEmpty) {
+        why.add('no audio');
+        return null;
+      }
       final opus = audio.where((s) => s.audioCodec.contains('opus'));
       final mp4 = audio.where((s) => s.container == yt.StreamContainer.mp4);
       final pool = highQuality && opus.isNotEmpty
@@ -613,17 +624,23 @@ class YouTubeSource implements MusicSource, FileSource {
         mimeType: s.codec.mimeType,
         chunked: true,
       );
-      return await _servesWholeFile(info) ? info : null;
-    } catch (_) {
+      if (await _servesWholeFile(info)) return info;
+      why.add('stream rejected');
+      return null;
+    } catch (e) {
+      why.add('$e'.split('\n').first);
       return null;
     }
   }
 
-  /// Many clients serve only the start of a file, so probe near the end too.
+  /// Many clients serve only the start of a file (the first 0.5–1 MB,
+  /// then 403), so probe its very end too, whatever its size: short songs
+  /// are under 2 MB and used to pass on the start alone, then stop dead
+  /// half a minute in.
   Future<bool> _servesWholeFile(StreamInfo info) async {
     if (info.hls) return true; // playlist was just fetched successfully
     final len = info.contentLength;
-    final probes = [0, if (len != null && len > 2000000) len - 200000];
+    final probes = [0, if (len != null && len > 64 * 1024) len - 1024];
     final ok = await Future.wait([
       for (final start in probes)
         _http

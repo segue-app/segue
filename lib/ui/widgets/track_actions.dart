@@ -1,3 +1,5 @@
+import 'segue_sheet.dart';
+
 import 'package:flutter/material.dart';
 
 import 'confirm.dart';
@@ -6,7 +8,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/downloads/downloads.dart';
 import '../../core/library/library.dart';
+
 import 'package:segue_core/track.dart';
+
 import '../../core/player/player.dart';
 import '../theme/theme.dart';
 import '../app_nav.dart';
@@ -24,7 +28,9 @@ import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/share/track_link.dart';
+
 import 'package:segue_sources/match_source.dart';
+
 import '../../core/sources/sources.dart';
 import '../../core/catalog/catalog.dart';
 import '../../core/sync/sync.dart';
@@ -45,6 +51,7 @@ class LikeButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return PressScale(
+      haptic: true,
       scale: 0.8,
       onTap: () => ref.read(libraryProvider).setLiked(track, !liked),
       child: Padding(
@@ -58,7 +65,7 @@ class LikeButton extends ConsumerWidget {
             liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
             key: ValueKey(liked),
             size: size,
-            color: liked ? const Color(0xFFFF6B81) : SegueColors.textDim,
+            color: liked ? SegueColors.danger : SegueColors.textDim,
           ),
         ),
       ),
@@ -75,18 +82,9 @@ Future<void> showTrackActions(
 }) {
   final library = ref.read(libraryProvider);
   final liked = library.isLiked(track);
-  return showModalBottomSheet<void>(
-    context: context,
-    // Above the mini player and tab bar, not inside the tab.
-    useRootNavigator: true,
-    backgroundColor: SegueColors.surface,
-    showDragHandle: true,
-    constraints: const BoxConstraints(maxWidth: 520),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
-    // Taller than a small window: scrolls instead of being cut off.
-    isScrollControlled: true,
+  return showSegueSheet<void>(
+    context,
+    maxWidth: 520,
     builder: (sheet) => SafeArea(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
@@ -105,7 +103,7 @@ Future<void> showTrackActions(
                 track.artist,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: SegueColors.textDim),
+                style: TextStyle(color: SegueColors.textDim),
               ),
             ),
             const Divider(color: SegueColors.line, height: 16),
@@ -261,17 +259,9 @@ Future<void> showAddToPlaylist(
   WidgetRef ref,
   List<Track> tracks,
 ) {
-  return showModalBottomSheet<void>(
-    context: context,
-    // Above the mini player and tab bar, not inside the tab.
-    useRootNavigator: true,
-    backgroundColor: SegueColors.surface,
-    showDragHandle: true,
-    isScrollControlled: true,
-    constraints: const BoxConstraints(maxWidth: 520),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-    ),
+  return showSegueSheet<void>(
+    context,
+    maxWidth: 520,
     builder: (sheet) => Consumer(
       builder: (context, ref, _) {
         final playlists = ref.watch(playlistsProvider);
@@ -298,10 +288,7 @@ Future<void> showAddToPlaylist(
               children: [
                 Padding(
                   padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
-                  child: Text(
-                    'Добавить в плейлист'.tr,
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                  ),
+                  child: Text('Добавить в плейлист'.tr, style: SegueText.title),
                 ),
                 _Action(
                   icon: Icons.add_rounded,
@@ -324,7 +311,7 @@ Future<void> showAddToPlaylist(
                     ),
                     subtitle: Text(
                       tracksLabel(p.count),
-                      style: const TextStyle(color: SegueColors.textDim),
+                      style: TextStyle(color: SegueColors.textDim),
                     ),
                     onTap: () => addTo(p.id, p.name),
                   ),
@@ -344,8 +331,6 @@ Future<String?> askPlaylistName(BuildContext context, {String initial = ''}) {
     context: context,
     useRootNavigator: true,
     builder: (dialog) => AlertDialog(
-      backgroundColor: SegueColors.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       title: Text(initial.isEmpty ? 'Новый плейлист'.tr : 'Переименовать'.tr),
       content: TextField(
         controller: controller,

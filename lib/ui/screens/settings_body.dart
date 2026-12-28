@@ -67,7 +67,8 @@ class _CatBody extends ConsumerWidget {
       _Cat.sound => [
         Container(
           padding: const EdgeInsets.fromLTRB(16, 12, 6, 12),
-          decoration: BoxDecoration(
+          decoration: surface(
+            context,
             color: Colors.white.withValues(alpha: 0.05),
             borderRadius: BorderRadius.circular(22),
           ),
@@ -172,6 +173,88 @@ class _CatBody extends ConsumerWidget {
             ),
           ),
         ),
+        _Section('Оформление'.tr),
+        const _LookShared(),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+          child: SegmentedButton<ThemePalette>(
+            segments: [
+              ButtonSegment(
+                value: ThemePalette.graphite,
+                label: Text('Графит'.tr),
+              ),
+              ButtonSegment(
+                value: ThemePalette.amoled,
+                label: Text('Чёрная'.tr),
+              ),
+              ButtonSegment(
+                value: ThemePalette.midnight,
+                label: Text('Полночь'.tr),
+              ),
+            ],
+            selected: {s.palette},
+            onSelectionChanged: (v) => set((x) => x.copyWith(palette: v.first)),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+          child: SegmentedButton<UiSkin>(
+            segments: [
+              ButtonSegment(
+                value: UiSkin.segue,
+                label: Text('Segue'.tr),
+                icon: const Icon(Icons.dark_mode_rounded),
+              ),
+              ButtonSegment(
+                value: UiSkin.liquidGlass,
+                label: Text('Liquid Glass'.tr),
+                icon: const Icon(Icons.water_drop_outlined),
+              ),
+            ],
+            selected: {s.skin},
+            onSelectionChanged: (v) => set((x) => x.copyWith(skin: v.first)),
+          ),
+        ),
+        if (s.skin == UiSkin.liquidGlass) ...[
+          _Tile(
+            title: 'Фон из обложки'.tr,
+            subtitle:
+                'Размытая обложка трека за всеми экранами, стекло лежит на ней'
+                    .tr,
+            trailing: Switch(
+              value: s.coverWallpaper,
+              onChanged: (v) => set((x) => x.copyWith(coverWallpaper: v)),
+            ),
+          ),
+          _Tile(
+            title: 'Преломление света'.tr,
+            subtitle: s.effectsLevel == EffectsLevel.max
+                ? 'Края стекла изгибают то, что под ним'.tr
+                : 'Только на уровне эффектов «Максимум»'.tr,
+            trailing: Switch(
+              value: s.glassRefraction,
+              onChanged: s.effectsLevel == EffectsLevel.max
+                  ? (v) => set((x) => x.copyWith(glassRefraction: v))
+                  : null,
+            ),
+          ),
+          _Tile(
+            title: 'Линза на выбранной вкладке'.tr,
+            subtitle: 'Выбранная вкладка в своей капле стекла'.tr,
+            trailing: Switch(
+              value: s.glassLens,
+              onChanged: (v) => set((x) => x.copyWith(glassLens: v)),
+            ),
+          ),
+          _Slider(
+            title: 'Матовость стекла'.tr,
+            value: s.glassFrost,
+            min: 0,
+            max: 1,
+            label: '${(s.glassFrost * 100).round()}%',
+            onChanged: (v) => set((x) => x.copyWith(glassFrost: v)),
+          ),
+        ],
         _Section('Вид плеера'.tr),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -251,7 +334,8 @@ class _CatBody extends ConsumerWidget {
                       horizontal: 16,
                       vertical: 10,
                     ),
-                    decoration: BoxDecoration(
+                    decoration: surface(
+                      context,
                       color: s.font == f
                           ? SegueColors.text
                           : SegueColors.surfaceHigh,
@@ -280,17 +364,64 @@ class _CatBody extends ConsumerWidget {
           onChanged: (v) => set((x) => x.copyWith(textScale: v)),
         ),
         _Section('Эффекты'.tr),
-        _Tile(
-          title: 'Волна в прогрессе'.tr,
-          subtitle: 'Полоска колышется во время игры'.tr,
-          trailing: Switch(
-            value: s.wavyProgress,
-            onChanged: (v) => set((x) => x.copyWith(wavyProgress: v)),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 0),
+          child: SegmentedButton<EffectsLevel>(
+            segments: [
+              ButtonSegment(
+                value: EffectsLevel.max,
+                label: Text('Максимум'.tr),
+              ),
+              ButtonSegment(
+                value: EffectsLevel.balanced,
+                label: Text('Баланс'.tr),
+              ),
+              ButtonSegment(
+                value: EffectsLevel.saver,
+                label: Text('Экономия'.tr),
+              ),
+            ],
+            selected: {s.effectsLevel},
+            onSelectionChanged: (v) => set((x) => x.copyWith(effects: v.first)),
           ),
         ),
-        // Android, Windows and Linux draw flat tints instead of live blurs
-        // (see lightEffects): the switch would change nothing there.
-        if (!lightEffects)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(18, 8, 18, 4),
+          child: Text(switch (s.effectsLevel) {
+            EffectsLevel.max =>
+              lightEffects
+                  ? 'Живое размытие и преломление стекла. На слабых устройствах может подтормаживать'
+                        .tr
+                  : 'Живое размытие и преломление стекла'.tr,
+            EffectsLevel.balanced =>
+              lightEffects
+                  ? 'Стекло без живого размытия, фоны движутся'.tr
+                  : 'Живое размытие без преломления'.tr,
+            EffectsLevel.saver =>
+              'Плоские панели, фоны замирают, без волны. Батарея держит дольше'
+                  .tr,
+          }, style: TextStyle(color: SegueColors.textDim, fontSize: 13)),
+        ),
+        Text(
+          'Уровень эффектов свой у каждого устройства'.tr,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: SegueColors.textDim, fontSize: 11.5),
+        ),
+        _Tile(
+          title: 'Волна в прогрессе'.tr,
+          subtitle: s.effectsLevel == EffectsLevel.saver
+              ? 'Выключена в режиме «Экономия»'.tr
+              : 'Полоска колышется во время игры'.tr,
+          trailing: Switch(
+            value: s.wavyProgress && s.effectsLevel != EffectsLevel.saver,
+            onChanged: s.effectsLevel == EffectsLevel.saver
+                ? null
+                : (v) => set((x) => x.copyWith(wavyProgress: v)),
+          ),
+        ),
+        // Without live blurs (the effects level, or Android, Windows and
+        // Linux by default) the switch would change nothing.
+        if (SkinScope.fxOf(context).blur && s.skin == UiSkin.segue)
           _Tile(
             title: 'Стекло'.tr,
             subtitle: 'Размытие под мини-плеером'.tr,
@@ -320,6 +451,24 @@ class _CatBody extends ConsumerWidget {
               onChanged: (v) => set((x) => x.copyWith(notchIsland: v)),
             ),
           ),
+        if (Platform.isAndroid || Platform.isIOS)
+          _Tile(
+            title: 'Вибрация при нажатиях'.tr,
+            subtitle: 'Лёгкий отклик на play, переключение треков и лайк'.tr,
+            trailing: Switch(
+              value: s.haptics,
+              onChanged: (v) => set((x) => x.copyWith(haptics: v)),
+            ),
+          ),
+        if (Platform.isMacOS)
+          _Tile(
+            title: 'Поверх всех окон'.tr,
+            subtitle: 'Окно Segue не прячется за другими программами'.tr,
+            trailing: Switch(
+              value: s.alwaysOnTop,
+              onChanged: (v) => set((x) => x.copyWith(alwaysOnTop: v)),
+            ),
+          ),
         _Tile(
           title: 'Меньше анимаций'.tr,
           subtitle: 'Фон замирает, списки появляются сразу. Бережёт батарею'.tr,
@@ -341,7 +490,8 @@ class _CatBody extends ConsumerWidget {
         _Section('Анимация текста'.tr),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 6),
-          decoration: BoxDecoration(
+          decoration: surface(
+            context,
             color: Colors.white.withValues(alpha: 0.05),
             borderRadius: BorderRadius.circular(22),
           ),
@@ -350,21 +500,24 @@ class _CatBody extends ConsumerWidget {
         const SizedBox(height: 10),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          child: SegmentedButton<LyricsStyle>(
-            segments: [
-              ButtonSegment(
-                value: LyricsStyle.sweep,
-                label: Text('Заливка'.tr),
-              ),
-              ButtonSegment(
-                value: LyricsStyle.pop,
-                label: Text('По словам'.tr),
-              ),
-              ButtonSegment(value: LyricsStyle.line, label: Text('Строкой'.tr)),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (v, label) in [
+                (LyricsStyle.sweep, 'Заливка'),
+                (LyricsStyle.wave, 'Волна'),
+                (LyricsStyle.pop, 'По словам'),
+                (LyricsStyle.focus, 'Фокус'),
+                (LyricsStyle.rise, 'Появление'),
+                (LyricsStyle.line, 'Строкой'),
+              ])
+                ChoiceChip(
+                  label: Text(label.tr),
+                  selected: s.lyricsStyle == v,
+                  onSelected: (_) => set((x) => x.copyWith(lyricsStyle: v)),
+                ),
             ],
-            selected: {s.lyricsStyle},
-            onSelectionChanged: (v) =>
-                set((x) => x.copyWith(lyricsStyle: v.first)),
           ),
         ),
         Padding(
@@ -386,14 +539,6 @@ class _CatBody extends ConsumerWidget {
             onSelectionChanged: (v) =>
                 set((x) => x.copyWith(lyricsAlign: v.first)),
           ),
-        ),
-        _Slider(
-          title: 'Свечение'.tr,
-          value: s.lyricsGlow,
-          min: 0,
-          max: 1,
-          label: '${(s.lyricsGlow * 100).round()}%',
-          onChanged: (v) => set((x) => x.copyWith(lyricsGlow: v)),
         ),
         _Slider(
           title: 'Сдвиг текста'.tr,
@@ -457,9 +602,21 @@ class _CatBody extends ConsumerWidget {
           subtitle: Text(
             'Если треки не играют или импорт не работает: покажет, что недоступно из твоей сети, и поможет отправить отчёт'
                 .tr,
-            style: const TextStyle(color: SegueColors.textDim),
+            style: TextStyle(color: SegueColors.textDim),
           ),
           onTap: () => showNetCheckSheet(context),
+        ),
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+          leading: const Icon(Icons.vpn_lock_rounded),
+          title: Text('Прокси и зеркала'.tr),
+          subtitle: Text(
+            ref.watch(settingsProvider.select((s) => s.netProxy)).isNotEmpty
+                ? 'Прокси включён на этом устройстве'.tr
+                : 'Если YouTube заблокирован в твоей стране или сети'.tr,
+            style: TextStyle(color: SegueColors.textDim),
+          ),
+          onTap: () => showNetworkSheet(context),
         ),
         ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 6),
@@ -468,7 +625,7 @@ class _CatBody extends ConsumerWidget {
           subtitle: Text(
             'Segue бесплатный и без рекламы: если он нравится, можно помочь делать его дальше'
                 .tr,
-            style: const TextStyle(color: SegueColors.textDim),
+            style: TextStyle(color: SegueColors.textDim),
           ),
           onTap: () => showSupportSheet(context),
         ),
@@ -504,13 +661,13 @@ class _CatBody extends ConsumerWidget {
               if (cat == _Cat.look)
                 TextButton.icon(
                   onPressed: notifier.reset,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.restart_alt_rounded,
                     color: SegueColors.textDim,
                   ),
                   label: Text(
                     'Сбросить'.tr,
-                    style: const TextStyle(color: SegueColors.textDim),
+                    style: TextStyle(color: SegueColors.textDim),
                   ),
                 ),
             ],
@@ -595,7 +752,7 @@ class _Preview extends ConsumerWidget {
                           color: colors.accent,
                           borderRadius: BorderRadius.circular(16),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.pause_rounded,
                           color: SegueColors.ink,
                           size: 28,

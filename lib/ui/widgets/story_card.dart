@@ -11,16 +11,21 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/lyrics/lyrics_service.dart';
+
 import 'package:segue_core/track.dart';
+
 import '../../core/player/player.dart';
 import '../../core/share/track_link.dart';
+
 import 'package:segue_sources/match_source.dart';
+
 import '../../core/sources/sources.dart';
 import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
 import 'artwork.dart';
 
 import 'package:segue_core/l10n.dart';
+
 import '../../core/lyrics/lyrics.dart';
 
 /// "Карточка для сторис": a 1080 × 1920 picture of the song (cover, title,

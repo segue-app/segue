@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 /// This build's version; keep in step with pubspec.yaml.
-const appVersion = '0.3.46';
+const appVersion = '1.0.0';
 
 /// GitHub repository releases are published in.
 const appRepo = 'segue-app/segue';
@@ -41,12 +41,20 @@ Future<AppUpdate?> checkForUpdateFrom(
   String current, {
   http.Client? client,
 }) async {
-  final res = await (client ?? http.Client())
-      .get(
-        Uri.parse('https://api.github.com/repos/$appRepo/releases/latest'),
-        headers: {'Accept': 'application/vnd.github+json'},
-      )
-      .timeout(const Duration(seconds: 10));
+  final own = client == null;
+  final http.Client c = client ?? http.Client();
+  final http.Response res;
+  try {
+    res = await c
+        .get(
+          Uri.parse('https://api.github.com/repos/$appRepo/releases/latest'),
+          headers: {'Accept': 'application/vnd.github+json'},
+        )
+        .timeout(const Duration(seconds: 10));
+  } finally {
+    // One made just for this: let its connections go.
+    if (own) c.close();
+  }
   if (res.statusCode != 200) return null;
   final j = jsonDecode(res.body) as Map<String, dynamic>;
   final tag = j['tag_name'] as String? ?? '';

@@ -354,6 +354,7 @@ class LibraryImporter {
               .catchError((Object _) {}),
       ]);
     }
+    if (client == null) http_.close();
     final fixed = <String, Track>{};
     for (final t in broken) {
       final name = names[t.artist];

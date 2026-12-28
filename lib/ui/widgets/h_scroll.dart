@@ -25,6 +25,16 @@ class _HScrollState extends State<HScroll> {
   bool _hover = false, _back = false, _forward = false;
 
   @override
+  void initState() {
+    super.initState();
+    // Whether there's more to the right is known once laid out: the fade
+    // at the edge shows it before anyone scrolls.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _update();
+    });
+  }
+
+  @override
   void dispose() {
     _c.dispose();
     super.dispose();
@@ -88,7 +98,7 @@ class _HScrollState extends State<HScroll> {
                     behavior: ScrollConfiguration.of(
                       context,
                     ).copyWith(dragDevices: PointerDeviceKind.values.toSet()),
-                    child: widget.builder(context, _c),
+                    child: _fade(widget.builder(context, _c)),
                   ),
                   _arrow(left: true, size: size, show: _hover && _back),
                   _arrow(left: false, size: size, show: _hover && _forward),
@@ -98,6 +108,29 @@ class _HScrollState extends State<HScroll> {
           ),
         ),
       ),
+    );
+  }
+
+  /// Soft edges where the row goes on, instead of chips cut off by the
+  /// window as if they didn't fit.
+  Widget _fade(Widget row) {
+    if (!_back && !_forward) return row;
+    const edge = 0.06;
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (rect) {
+        final e = (28 / rect.width).clamp(0.0, edge * 2);
+        return LinearGradient(
+          colors: [
+            _back ? Colors.transparent : Colors.black,
+            Colors.black,
+            Colors.black,
+            _forward ? Colors.transparent : Colors.black,
+          ],
+          stops: [0, e, 1 - e, 1],
+        ).createShader(rect);
+      },
+      child: row,
     );
   }
 

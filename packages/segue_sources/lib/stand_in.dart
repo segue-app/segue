@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:segue_core/track.dart';
+
 import 'match_source.dart';
 import 'music_source.dart';
 
@@ -28,14 +29,19 @@ class StandIn {
   Future<Track?> find(Track wanted) async {
     if (_found.containsKey(wanted.key)) return _found[wanted.key];
     Track? best;
+    var failed = false;
     for (final source in _sources) {
       try {
         best = await _findIn(source, wanted);
       } catch (_) {
         best = null; // that source is down: try the next
+        failed = true;
       }
       if (best != null) break;
     }
+    // "Not there" is remembered; "couldn't ask" isn't: next time it may
+    // answer.
+    if (best == null && failed) return null;
     if (_found.length > 200) _found.remove(_found.keys.first);
     return _found[wanted.key] = best;
   }
@@ -53,7 +59,7 @@ class StandIn {
         .where((w) => w.isNotEmpty);
     for (final raw in found) {
       // Uploads by fans read "Artist - Song": compare the song part.
-      final t = _split(raw);
+      final t = splitDashTitle(raw);
       // Fancy letters (𝙨𝙥𝙚𝙚𝙙 𝙪𝙥) mark sped-up and slowed edits.
       if (RegExp(r'[\u{1D400}-\u{1D7FF}]', unicode: true).hasMatch(raw.title)) {
         continue;
@@ -73,18 +79,6 @@ class StandIn {
       }
     }
     return best;
-  }
-
-  static Track _split(Track t) {
-    final dash = RegExp(r'\s[-–—]\s').firstMatch(t.title);
-    if (dash == null) return t;
-    return Track(
-      id: t.id,
-      source: t.source,
-      title: t.title.substring(dash.end).trim(),
-      artist: t.title.substring(0, dash.start).trim(),
-      duration: t.duration,
-    );
   }
 
   Future<StreamInfo> resolve(Track wanted) async {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:device_info_plus/device_info_plus.dart';
@@ -30,6 +31,8 @@ import '../core/integrations/windows_media.dart';
 import '../core/library/library.dart';
 import '../core/lights/light_sync.dart';
 import '../core/local/local_library.dart';
+import '../core/net/net_proxy.dart';
+import '../core/settings/settings.dart';
 
 import 'package:segue_core/track.dart';
 
@@ -73,9 +76,18 @@ Future<List<Override>> bootstrap() async {
   unawaited(AppLog.start());
   await WindowsMedia.init();
 
-  final src = _sources();
-  final handler = await initPlayer(src.all);
+  // The user's proxy before the first request (YouTube warms up at once).
+  NetProxy.install();
   final library = await LibraryStore.open();
+  final saved = _savedSettings(library);
+  NetProxy.use(NetProxy.parse(saved.netProxy));
+
+  final src = _sources();
+  _mirrors(src.youtube, library, saved);
+  final handler = await initPlayer(src.all);
+  if (NetProxy.current != null) {
+    unawaited(handler.useHttpProxy(NetProxy.forMpv));
+  }
   final catalog = Catalog();
 
   final store = _storage(library, handler, src);
@@ -151,6 +163,28 @@ Future<List<Override>> bootstrap() async {
   ];
 }
 
+/// The settings as stored, before the app's own state is up.
+AppSettings _savedSettings(LibraryStore library) {
+  try {
+    final raw = library.getMeta('appearance');
+    if (raw != null) {
+      return AppSettings.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+    }
+  } catch (_) {}
+  return const AppSettings();
+}
+
+/// The user's own mirrors first, and the public ones that answered last
+/// time, remembered between launches.
+void _mirrors(YouTubeSource youtube, LibraryStore library, AppSettings s) {
+  final m = youtube.mirrors..own = s.ownMirrors;
+  try {
+    m.remembered = (jsonDecode(library.getMeta('mirrors_good') ?? '[]') as List)
+        .cast<String>();
+  } catch (_) {}
+  m.onGood = (good) => library.setMeta('mirrors_good', jsonEncode(good));
+}
+
 typedef _Sources = ({
   Map<SourceKind, MusicSource> all,
   YouTubeSource youtube,
@@ -196,10 +230,12 @@ _Sources _sources() {
   library.changes.listen((_) => handler.likesChanged());
   if (Platform.isAndroid) {
     unawaited(
-      DeviceInfoPlugin().androidInfo.then((i) {
-        handler.heartAsFastForward = i.version.sdkInt < 33;
-        handler.likesChanged();
-      }).catchError((Object _) {}),
+      DeviceInfoPlugin().androidInfo
+          .then((i) {
+            handler.heartAsFastForward = i.version.sdkInt < 33;
+            handler.likesChanged();
+          })
+          .catchError((Object _) {}),
     );
   }
   final downloads = DownloadManager(library: library, sources: src.all);

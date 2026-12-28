@@ -12,6 +12,7 @@ import '../screens/now_playing_screen.dart';
 import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
 import 'artwork.dart';
+import 'liquid_glass.dart';
 import 'motion.dart';
 import 'output_badge.dart';
 import 'queue_sheet.dart';
@@ -56,7 +57,12 @@ class _Bar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final item = ref.watch(currentTrackProvider).value!;
     final colors = ref.watch(currentColorsProvider);
-    final glass = ref.watch(settingsProvider).glass && !lightEffects;
+    // Only what's used here: other settings don't rebuild it.
+    final settings = ref.watch(
+      settingsProvider.select((s) => (glass: s.glass, skin: s.skin)),
+    );
+    final glass = settings.glass && SkinScope.fxOf(context).blur;
+    final liquid = settings.skin == UiSkin.liquidGlass;
 
     return LayoutBuilder(
       builder: (context, box) {
@@ -68,47 +74,59 @@ class _Bar extends ConsumerWidget {
             // A tap anywhere on the bar opens the player; the buttons, the
             // wave and the volume keep their own taps (they're nearer).
             onTap: () => Navigator.of(context).push(NowPlayingScreen.route()),
-            child: DecoratedBox(
-              // A soft glow in the cover's colour lifts the bar off the page.
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(26),
-                boxShadow: [
-                  BoxShadow(
-                    color: colors.accent.withValues(alpha: 0.16),
-                    blurRadius: 32,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(26),
-                child: _Glass(
-                  on: glass,
-                  child: AnimatedContainer(
-                    duration: SegueMotion.slow,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Color.alphaBlend(
-                            colors.accent.withValues(alpha: 0.14),
-                            SegueColors.surfaceHigh.withValues(alpha: 0.82),
-                          ),
-                          Color.alphaBlend(
-                            colors.background.withValues(alpha: 0.5),
-                            SegueColors.surfaceHigh.withValues(alpha: 0.8),
-                          ),
-                        ],
-                      ),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.09),
-                      ),
-                      borderRadius: BorderRadius.circular(26),
-                    ),
+            child: liquid
+                ? LiquidGlass(
+                    radius: 28,
+                    tint: colors.accent,
                     child: wide ? _Wide(item: item) : _Compact(item: item),
+                  )
+                : DecoratedBox(
+                    // A soft glow in the cover's colour lifts the bar off the page.
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(26),
+                      boxShadow: [
+                        BoxShadow(
+                          color: colors.accent.withValues(alpha: 0.16),
+                          blurRadius: 32,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(26),
+                      child: _Glass(
+                        on: glass,
+                        child: AnimatedContainer(
+                          duration: SegueMotion.slow,
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: [
+                                Color.alphaBlend(
+                                  colors.accent.withValues(alpha: 0.14),
+                                  SegueColors.surfaceHigh.withValues(
+                                    alpha: 0.82,
+                                  ),
+                                ),
+                                Color.alphaBlend(
+                                  colors.background.withValues(alpha: 0.5),
+                                  SegueColors.surfaceHigh.withValues(
+                                    alpha: 0.8,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.09),
+                            ),
+                            borderRadius: BorderRadius.circular(26),
+                          ),
+                          child: wide
+                              ? _Wide(item: item)
+                              : _Compact(item: item),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            ),
           ),
         );
       },
@@ -175,10 +193,7 @@ class _TrackInfo extends StatelessWidget {
                   item.artist ?? '',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: SegueColors.textDim,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: SegueColors.textDim, fontSize: 13),
                 ),
                 const OutputBadge(size: 11.5),
               ],
@@ -209,6 +224,7 @@ class _Compact extends ConsumerWidget {
             children: [
               Expanded(child: _TrackInfo(item: item)),
               PressScale(
+                haptic: true,
                 onTap: player.skipToPrevious,
                 scale: 0.85,
                 child: const Padding(
@@ -221,6 +237,7 @@ class _Compact extends ConsumerWidget {
                 onTap: playing ? player.pause : player.play,
               ),
               PressScale(
+                haptic: true,
                 onTap: player.skipToNext,
                 scale: 0.85,
                 child: const Padding(
@@ -288,6 +305,7 @@ class _Wide extends ConsumerWidget {
 
     Widget icon(IconData i, VoidCallback onTap, {double size = 22}) =>
         PressScale(
+          haptic: true,
           scale: 0.85,
           onTap: onTap,
           child: Padding(
@@ -336,6 +354,7 @@ class _Wide extends ConsumerWidget {
                     ),
                     const SizedBox(width: 6),
                     PressScale(
+                      haptic: true,
                       scale: 0.9,
                       onTap: playing ? player.pause : player.play,
                       child: AnimatedContainer(
@@ -406,12 +425,14 @@ class _Seek extends ConsumerWidget {
     final position = ref.watch(positionProvider).value ?? Duration.zero;
     final duration = ref.watch(durationProvider).value ?? item.duration;
     final accent = ref.watch(currentColorsProvider).accent;
-    final wavy = ref.watch(settingsProvider).wavyProgress;
+    final wavy =
+        ref.watch(settingsProvider.select((s) => s.wavyProgress)) &&
+        !SkinScope.fxOf(context).still;
     final player = ref.read(playerProvider);
     final progress = (duration == null || duration.inMilliseconds == 0)
         ? 0.0
         : (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0);
-    const style = TextStyle(
+    final style = TextStyle(
       color: SegueColors.textDim,
       fontSize: 11.5,
       fontFeatures: [FontFeature.tabularFigures()],
@@ -485,6 +506,7 @@ class _MiniPlayPauseState extends State<_MiniPlayPause>
   @override
   Widget build(BuildContext context) {
     return PressScale(
+      haptic: true,
       onTap: widget.onTap,
       scale: 0.85,
       child: Padding(

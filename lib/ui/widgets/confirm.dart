@@ -13,7 +13,6 @@ Future<bool> confirmDialog(
       context: context,
       useRootNavigator: true,
       builder: (d) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(title),
         content: message == null ? null : Text(message),
         actions: [

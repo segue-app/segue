@@ -135,7 +135,7 @@ class _LocalFiles extends ConsumerWidget {
                         'Читаю теги и обложки… {0}%'.trArgs([
                           (scan.progress * 100).round(),
                         ]),
-                        style: const TextStyle(color: SegueColors.textDim),
+                        style: TextStyle(color: SegueColors.textDim),
                       ),
                       const SizedBox(height: 6),
                       LinearProgressIndicator(value: scan.progress),
@@ -205,11 +205,7 @@ class _Albums extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.album_rounded,
-                size: 48,
-                color: SegueColors.textDim,
-              ),
+              Icon(Icons.album_rounded, size: 48, color: SegueColors.textDim),
               const SizedBox(height: 12),
               Text(
                 'Здесь будут твои альбомы'.tr,
@@ -222,7 +218,7 @@ class _Albums extends ConsumerWidget {
               Text(
                 'Открой альбом и нажми ♥ рядом с «Слушать»'.tr,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: SegueColors.textDim),
+                style: TextStyle(color: SegueColors.textDim),
               ),
             ],
           ),
@@ -265,10 +261,7 @@ class _Albums extends ConsumerWidget {
                   [al.artist, if (al.year != null) '${al.year}'].join(' · '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: SegueColors.textDim,
-                    fontSize: 12.5,
-                  ),
+                  style: TextStyle(color: SegueColors.textDim, fontSize: 12.5),
                 ),
               ],
             ),
@@ -293,7 +286,8 @@ class _Playlists extends ConsumerWidget {
             leading: Container(
               width: 56,
               height: 56,
-              decoration: BoxDecoration(
+              decoration: surface(
+                context,
                 color: Colors.white.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -311,7 +305,8 @@ class _Playlists extends ConsumerWidget {
             leading: Container(
               width: 56,
               height: 56,
-              decoration: BoxDecoration(
+              decoration: surface(
+                context,
                 color: Colors.white.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -331,7 +326,8 @@ class _Playlists extends ConsumerWidget {
             leading: Container(
               width: 56,
               height: 56,
-              decoration: BoxDecoration(
+              decoration: surface(
+                context,
                 color: Colors.white.withValues(alpha: 0.08),
                 borderRadius: BorderRadius.circular(16),
               ),
@@ -444,7 +440,7 @@ class _HistoryState extends ConsumerState<_History> {
       return Center(
         child: Text(
           'Здесь появится то, что ты слушал'.tr,
-          style: const TextStyle(color: SegueColors.textDim),
+          style: TextStyle(color: SegueColors.textDim),
         ),
       );
     }
@@ -487,13 +483,13 @@ class _HistoryState extends ConsumerState<_History> {
                   );
                   if (ok) library.clearHistory();
                 },
-                icon: const Icon(
+                icon: Icon(
                   Icons.delete_sweep_rounded,
                   color: SegueColors.textDim,
                 ),
                 label: Text(
                   'Очистить историю'.tr,
-                  style: const TextStyle(color: SegueColors.textDim),
+                  style: TextStyle(color: SegueColors.textDim),
                 ),
               ),
             );
@@ -575,7 +571,7 @@ class _Row extends StatelessWidget {
                   if (subtitle != null)
                     Text(
                       subtitle!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: SegueColors.textDim,
                         fontSize: 13,
                       ),
@@ -583,7 +579,7 @@ class _Row extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: SegueColors.textDim),
+            Icon(Icons.chevron_right_rounded, color: SegueColors.textDim),
           ],
         ),
       ),
@@ -610,7 +606,8 @@ class _Tab extends StatelessWidget {
         duration: SegueMotion.medium,
         padding: const EdgeInsets.symmetric(horizontal: 18),
         alignment: Alignment.center,
-        decoration: BoxDecoration(
+        decoration: surface(
+          context,
           color: selected ? SegueColors.text : SegueColors.surfaceHigh,
           borderRadius: BorderRadius.circular(19),
         ),

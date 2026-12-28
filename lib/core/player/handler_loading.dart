@@ -48,7 +48,11 @@ extension HandlerLoading on SegueAudioHandler {
               ? await _resolve(track)
               : await _sources[track.source]!.resolveStream(track);
           if (token != _loadToken) return;
-          uri = await SegueAudioHandler._playableUri(info, proxy: attempt == 0);
+          uri = await SegueAudioHandler._playableUri(
+            info,
+            proxy: attempt == 0,
+            fresh: _freshFile(track),
+          );
           break;
         } catch (e) {
           // A prefetched link may have gone stale or the proxy may have
@@ -99,6 +103,7 @@ extension HandlerLoading on SegueAudioHandler {
       await _player.open(Media(uri, start: startAt), play: !hold);
       if (token == _loadToken) {
         _openedToken = token;
+        _failsInRow = 0;
         if (_out == null) _playingCtl.add(hold || _player.state.playing);
       }
       debugPrint('load ${track.title}: opened in ${sw.elapsedMilliseconds} ms');
@@ -114,9 +119,19 @@ extension HandlerLoading on SegueAudioHandler {
       _leftToken = token;
       _playingCtl.add(false);
       debugPrint('play ${track.title}: $e');
-      errors.add('Не удалось воспроизвести «{0}»'.trArgs([track.title]));
-      // Skip broken tracks instead of stopping the whole queue.
-      if (_index < _tracks.length - 1) {
+      final why = e is Unplayable ? e.why : null;
+      _failsInRow++;
+      // Skip a broken song, but not every song of the queue: when several
+      // in a row fail (offline, YouTube blocked) it stops there, said once,
+      // instead of running through two thousand songs and as many notes.
+      final stop =
+          _failsInRow >= 3 || (why == Why.unreachable && _failsInRow >= 2);
+      if (_failsInRow == 1 || stop) {
+        unplayable.add((track: track, why: why, stopped: stop));
+      }
+      if (stop) {
+        _failsInRow = 0;
+      } else if (_index < _tracks.length - 1) {
         _loading = false;
         await _playIndex(_index + 1);
       }

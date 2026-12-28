@@ -1,4 +1,9 @@
+import '../widgets/friendly_error.dart';
+import '../widgets/segue_sheet.dart';
+
 import 'package:flutter/material.dart';
+
+import '../widgets/liquid_glass.dart';
 
 import '../widgets/content_width.dart';
 
@@ -15,7 +20,9 @@ import '../widgets/wave_art.dart';
 import '../../core/catalog/deezer.dart';
 
 import '../../core/library/library.dart';
+
 import 'package:segue_core/track.dart';
+
 import '../../core/player/player.dart';
 import '../theme/theme.dart';
 import '../widgets/artwork.dart';
@@ -83,14 +90,7 @@ class HomeScreen extends ConsumerWidget {
             children: [
               Padding(
                 padding: const EdgeInsets.fromLTRB(22, 22, 22, 18),
-                child: Text(
-                  _greeting(),
-                  style: const TextStyle(
-                    fontSize: 32,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -1.2,
-                  ),
-                ),
+                child: Text(_greeting(), style: SegueText.screen),
               ),
               const _WaveCard(),
               const SizedBox(height: 12),
@@ -151,4 +151,3 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 }
-

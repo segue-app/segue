@@ -1,4 +1,5 @@
 import 'package:segue_core/track.dart';
+
 import 'music_source.dart';
 import 'youtube_source.dart';
 
@@ -37,39 +38,17 @@ class MatchSource implements MusicSource, FileSource {
 
   @override
   Future<StreamInfo> resolveStream(Track track) =>
-      _withStandIn(track, () => _resolve(track, _youtube.resolveDirect));
+      // This one knows the real title and artist: looked up as it is.
+      _youtube.withStandIn(
+        track,
+        () => _resolve(track, _youtube.resolveDirect),
+      );
 
   @override
-  Future<StreamInfo> resolveFile(Track track) => _withStandIn(
+  Future<StreamInfo> resolveFile(Track track) => _youtube.withStandIn(
     track,
     () => _resolve(track, (t) => _youtube.resolveDirect(t, file: true)),
   );
-
-  /// SoundCloud's version when YouTube can't play the song (this one
-  /// knows the real title and artist, so it looks up itself).
-  Future<StreamInfo> _withStandIn(
-    Track track,
-    Future<StreamInfo> Function() own,
-  ) async {
-    final other = _youtube.standIn;
-    if (other == null) return own();
-    if (_youtube.unreachable) {
-      try {
-        return await other(track);
-      } catch (_) {
-        return own();
-      }
-    }
-    try {
-      return await own();
-    } catch (e) {
-      try {
-        return await other(track);
-      } catch (_) {
-        Error.throwWithStackTrace(e, StackTrace.current);
-      }
-    }
-  }
 
   /// The match, or when YouTube won't play it (removed, age or region
   /// locked) the next best versions.
@@ -121,9 +100,18 @@ class MatchSource implements MusicSource, FileSource {
   }
 
   Future<Track> _find(Track track) async {
-    final found = await candidates(track);
+    final List<MatchCandidate> found;
+    try {
+      found = await candidates(track);
+    } catch (e) {
+      // The search itself didn't get through: not "there's no such song".
+      throw Unplayable(Why.unreachable, '$e');
+    }
     if (found.isEmpty) {
-      throw StateError('Не нашёл «{0}» на YouTube'.trArgs([track.title]));
+      throw Unplayable(
+        Why.notFound,
+        'Не нашёл «{0}» на YouTube'.trArgs([track.title]),
+      );
     }
     _alternatives[track.key] = found;
     if (_alternatives.length > 50) {
