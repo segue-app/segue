@@ -25,6 +25,7 @@ import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
 import '../app_nav.dart';
 import '../widgets/net_check_sheet.dart';
+import '../widgets/network_sheet.dart';
 import '../widgets/collection.dart';
 import '../widgets/mini_player.dart';
 import '../widgets/jam_sheet.dart';
@@ -198,13 +199,7 @@ class _ShellState extends ConsumerState<Shell> {
                   if (ctx != null) showMatchSheet(ctx, e.track);
                 },
               )
-            : SnackBarAction(
-                label: 'Проверить связь'.tr,
-                onPressed: () {
-                  final ctx = c();
-                  if (ctx != null) showNetCheckSheet(ctx);
-                },
-              ),
+            : _helpAction(),
       );
     });
     // A song played from SoundCloud because YouTube wouldn't: said once
@@ -220,13 +215,7 @@ class _ShellState extends ConsumerState<Shell> {
       toldStandIn = now;
       _toast(
         'YouTube не открылся: «{0}» играет с SoundCloud'.trArgs([title]),
-        action: SnackBarAction(
-          label: 'Проверить связь'.tr,
-          onPressed: () {
-            final c = _navigators[_tab].currentContext;
-            if (c != null) showNetCheckSheet(c);
-          },
-        ),
+        action: _helpAction(),
       );
     });
     _downloadErrors = ref.read(downloadsProvider).errors.stream.listen((msg) {
@@ -272,6 +261,21 @@ class _ShellState extends ConsumerState<Shell> {
       ),
     ),
   );
+
+  /// What to offer when YouTube didn't play: with no proxy set, setting
+  /// one up (the usual fix for a blocked network, straight to the form);
+  /// with one, the connection check that shows what still fails.
+  SnackBarAction _helpAction() {
+    final proxy = ref.read(settingsProvider).netProxy.isNotEmpty;
+    return SnackBarAction(
+      label: proxy ? 'Проверить связь'.tr : 'Включить прокси'.tr,
+      onPressed: () {
+        final c = _navigators[_tab].currentContext;
+        if (c == null) return;
+        proxy ? showNetCheckSheet(c) : showNetworkSheet(c);
+      },
+    );
+  }
 
   /// A short note above the player: two lines at most, its button on the
   /// same line (Material moves a long one below, which made a song that

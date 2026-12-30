@@ -454,6 +454,7 @@ const en = <String, String>{
   'Отправлено: сыграет следующим у всех': 'Sent: it plays next for everyone',
   'Играть следующим': 'Play next',
   'Сыграет следующим': 'Plays next',
+  'Включить прокси': 'Set up a proxy',
   'Смотреть итоги {0}': 'Watch your {0}',
   'Твои треки': 'Your top songs',
   'Твой год в Segue': 'Your year on Segue',
@@ -753,7 +754,8 @@ const en = <String, String>{
   'Звук и воспроизведение': 'Sound and playback',
   'Внешний вид': 'Appearance',
   'Библиотека и аккаунты': 'Library and accounts',
-  'Устройства, импорт музыки, язык': 'Devices, music import, language',
+  'Устройства, прокси, импорт музыки, язык':
+      'Devices, proxy, music import, language',
   'Качество, эквалайзер, сведение, громкость':
       'Quality, equalizer, crossfade, volume',
   'Цвет, вид плеера, фон, шрифт, анимации':

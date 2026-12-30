@@ -24,6 +24,16 @@ class _CatBody extends ConsumerWidget {
           subtitle: 'Синхронизация, «Где играть», вход по коду'.tr,
           onTap: () => Navigator.of(context).push(DevicesScreen.route()),
         ),
+        // Up front, not under "About": where a blocked YouTube sends you.
+        _NavTile(
+          icon: Icons.vpn_lock_rounded,
+          title: 'Прокси и зеркала'.tr,
+          subtitle:
+              ref.watch(settingsProvider.select((s) => s.netProxy)).isNotEmpty
+              ? 'Прокси включён на этом устройстве'.tr
+              : 'Если YouTube заблокирован в твоей стране или сети'.tr,
+          onTap: () => showNetworkSheet(context),
+        ),
         const _SharedPrefs(),
         _NavTile(
           icon: Icons.link_rounded,
@@ -605,18 +615,6 @@ class _CatBody extends ConsumerWidget {
             style: TextStyle(color: SegueColors.textDim),
           ),
           onTap: () => showNetCheckSheet(context),
-        ),
-        ListTile(
-          contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-          leading: const Icon(Icons.vpn_lock_rounded),
-          title: Text('Прокси и зеркала'.tr),
-          subtitle: Text(
-            ref.watch(settingsProvider.select((s) => s.netProxy)).isNotEmpty
-                ? 'Прокси включён на этом устройстве'.tr
-                : 'Если YouTube заблокирован в твоей стране или сети'.tr,
-            style: TextStyle(color: SegueColors.textDim),
-          ),
-          onTap: () => showNetworkSheet(context),
         ),
         ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: 6),
