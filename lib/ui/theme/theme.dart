@@ -121,6 +121,20 @@ const _pages = FadeForwardsPageTransitionsBuilder(
   backgroundColor: Colors.transparent,
 );
 
+/// Pages are see-through, over one background for the whole app (the
+/// blurred cover in Liquid Glass). Left to itself the transition fills the
+/// screen with the surface colour while it runs: the background blinked to
+/// grey on every page opened and closed.
+const seguePageTransitions = PageTransitionsTheme(
+  builders: {
+    TargetPlatform.android: _pages,
+    TargetPlatform.iOS: _pages,
+    TargetPlatform.macOS: _pages,
+    TargetPlatform.windows: _pages,
+    TargetPlatform.linux: _pages,
+  },
+);
+
 ThemeData buildTheme({String font = 'Manrope'}) {
   final base = ThemeData(
     useMaterial3: true,
@@ -142,19 +156,7 @@ ThemeData buildTheme({String font = 'Manrope'}) {
       inverseSurface: SegueColors.surfaceHigh,
       onInverseSurface: SegueColors.text,
     ),
-    // Pages are see-through, over one background for the whole app (the
-    // blurred cover in Liquid Glass). Left to itself the transition fills
-    // the screen with the surface colour while it runs: the background
-    // blinked to grey on every page opened and closed.
-    pageTransitionsTheme: const PageTransitionsTheme(
-      builders: {
-        TargetPlatform.android: _pages,
-        TargetPlatform.iOS: _pages,
-        TargetPlatform.macOS: _pages,
-        TargetPlatform.windows: _pages,
-        TargetPlatform.linux: _pages,
-      },
-    ),
+    pageTransitionsTheme: seguePageTransitions,
   );
   final text = base.textTheme.apply(
     bodyColor: SegueColors.text,

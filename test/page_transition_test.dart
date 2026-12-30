@@ -9,7 +9,12 @@ void main() {
     final nav = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       MaterialApp(
-        theme: buildTheme(),
+        // Only the transitions: the full theme fetches its font, which a
+        // test machine without the internet can't do.
+        theme: ThemeData(
+          colorScheme: ColorScheme.dark(surface: SegueColors.surface),
+          pageTransitionsTheme: seguePageTransitions,
+        ),
         navigatorKey: nav,
         home: const Scaffold(
           backgroundColor: Colors.transparent,
