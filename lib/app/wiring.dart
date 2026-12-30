@@ -8,6 +8,7 @@ import 'package:segue_sources/youtube_source.dart';
 import '../core/catalog/wave_settings.dart';
 import '../core/downloads/downloads.dart';
 import '../core/integrations/integrations.dart';
+import '../core/integrations/thumb_bar.dart';
 import '../core/library/library.dart';
 import '../core/lights/light_devices.dart';
 import '../core/lights/lights.dart';
@@ -71,6 +72,36 @@ final wiringProvider = Provider<void>((ref) {
       ..invalidate(audioFxProvider)
       ..invalidate(waveSettingsProvider);
   });
+  // Songs saved without a length (some imports, some sources) get the
+  // one the player found, so the library lists show it.
+  final timed = ref.read(playerProvider).mediaItem.listen((m) {
+    final d = m?.duration;
+    final t = ref.read(playerProvider).current;
+    if (d == null || t == null || t.duration != null || m!.id != t.key) return;
+    if (ref.read(trimStoreProvider).of(t) != null) return;
+    ref.read(libraryProvider).fillDuration(t, d);
+  });
+  // Windows: the buttons under the taskbar preview.
+  ThumbBar.attach((button) {
+    final player = ref.read(playerProvider);
+    switch (button) {
+      case 'previous':
+        unawaited(player.skipToPrevious());
+      case 'next':
+        unawaited(player.skipToNext());
+      case 'playPause':
+        unawaited(
+          (ref.read(playingProvider).value ?? false)
+              ? player.pause()
+              : player.play(),
+        );
+    }
+  });
+  ref.listen(
+    playingProvider.select((p) => p.value ?? false),
+    (_, on) => unawaited(ThumbBar.playing(on)),
+    fireImmediately: true,
+  );
   // Left open for days, it still notices new releases.
   final updates = Timer.periodic(
     const Duration(hours: 6),
@@ -78,6 +109,7 @@ final wiringProvider = Provider<void>((ref) {
   );
   ref.onDispose(() {
     applied.cancel();
+    timed.cancel();
     updates.cancel();
   });
 });

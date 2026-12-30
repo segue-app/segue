@@ -1,6 +1,7 @@
 #include "flutter_window.h"
 
 #include <optional>
+#include <variant>
 
 #include "flutter/generated_plugin_registrant.h"
 
@@ -35,6 +36,7 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
   SetUpSystemAudio();
+  SetUpWindowMethods();
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
@@ -91,8 +93,71 @@ void FlutterWindow::SetUpSystemAudio() {
       });
 }
 
+void FlutterWindow::SetUpWindowMethods() {
+  thumb_bar_ = std::make_unique<ThumbBar>(
+      GetHandle(), [this](const std::string& button) {
+        if (window_methods_) {
+          window_methods_->InvokeMethod(
+              "thumbButton",
+              std::make_unique<flutter::EncodableValue>(button));
+        }
+      });
+  window_methods_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+      flutter_controller_->engine()->messenger(), "fm.segue/window",
+      &flutter::StandardMethodCodec::GetInstance());
+  window_methods_->SetMethodCallHandler(
+      [this](const flutter::MethodCall<flutter::EncodableValue>& call,
+             std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result) {
+        const auto& name = call.method_name();
+        if (name == "toggleFullScreen") {
+          result->Success(flutter::EncodableValue(ToggleFullScreen()));
+        } else if (name == "exitFullScreen") {
+          if (full_screen_) ToggleFullScreen();
+          result->Success(flutter::EncodableValue(false));
+        } else if (name == "isFullScreen") {
+          result->Success(flutter::EncodableValue(full_screen_));
+        } else if (name == "thumbPlaying") {
+          const auto* on = std::get_if<bool>(call.arguments());
+          if (thumb_bar_ && on) thumb_bar_->SetPlaying(*on);
+          result->Success();
+        } else {
+          result->NotImplemented();
+        }
+      });
+}
+
+bool FlutterWindow::ToggleFullScreen() {
+  HWND hwnd = GetHandle();
+  if (!hwnd) return full_screen_;
+  if (!full_screen_) {
+    MONITORINFO monitor = {sizeof(MONITORINFO)};
+    saved_place_.length = sizeof(WINDOWPLACEMENT);
+    if (!GetWindowPlacement(hwnd, &saved_place_) ||
+        !GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST),
+                        &monitor)) {
+      return full_screen_;
+    }
+    saved_style_ = GetWindowLongPtr(hwnd, GWL_STYLE);
+    SetWindowLongPtr(hwnd, GWL_STYLE, saved_style_ & ~WS_OVERLAPPEDWINDOW);
+    const RECT& r = monitor.rcMonitor;
+    SetWindowPos(hwnd, HWND_TOP, r.left, r.top, r.right - r.left,
+                 r.bottom - r.top, SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+    full_screen_ = true;
+  } else {
+    SetWindowLongPtr(hwnd, GWL_STYLE, saved_style_);
+    SetWindowPlacement(hwnd, &saved_place_);
+    SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
+                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER |
+                     SWP_FRAMECHANGED);
+    full_screen_ = false;
+  }
+  return full_screen_;
+}
+
 void FlutterWindow::OnDestroy() {
   if (system_audio_) system_audio_->Stop();
+  thumb_bar_ = nullptr;
+  window_methods_ = nullptr;
   audio_sink_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
@@ -115,7 +180,15 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     }
   }
 
+  if (thumb_bar_ && message == thumb_bar_->created_message()) {
+    thumb_bar_->OnTaskbarButtonCreated();
+    return 0;
+  }
+
   switch (message) {
+    case WM_COMMAND:
+      if (thumb_bar_ && thumb_bar_->OnCommand(wparam)) return 0;
+      break;
     case kAudioMessage:
       if (system_audio_) {
         auto pcm = system_audio_->Take();

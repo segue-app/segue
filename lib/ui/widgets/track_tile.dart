@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/downloads/downloads.dart';
 import '../../core/library/library.dart';
 
+import 'package:segue_core/l10n.dart';
 import 'package:segue_core/track.dart';
 
 import '../../core/player/player.dart';
@@ -18,6 +19,8 @@ import 'artwork.dart';
 import 'motion.dart';
 import 'track_actions.dart';
 import 'slow_ticker.dart';
+import 'swipe_actions.dart';
+import 'toast.dart';
 
 class TrackTile extends ConsumerWidget {
   const TrackTile({
@@ -28,7 +31,11 @@ class TrackTile extends ConsumerWidget {
     this.onRemove,
     this.playContext,
     this.onPlayed,
+    this.trailing,
   });
+
+  /// Put at the very end of the row (the grip in a list you can reorder).
+  final Widget? trailing;
 
   /// Called when the song is tapped to play (search keeps it in history).
   final VoidCallback? onPlayed;
@@ -62,130 +69,168 @@ class TrackTile extends ConsumerWidget {
       likedKeysProvider.select((keys) => keys.contains(t.key)),
     );
 
-    return PressScale(
-      scale: 0.98,
-      hoverRadius: 18,
-      onWarm: () => ref.read(playerProvider).warm(t),
-      onTap: () {
-        ref.read(playerProvider).tapTrack(tracks, index, context: playContext);
-        onPlayed?.call();
-      },
-      onLongPress: () => showTrackActions(context, ref, t, onRemove: onRemove),
-      child: AnimatedContainer(
-        duration: SegueMotion.medium,
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(
-          color: isCurrent
-              ? accent.withValues(alpha: 0.10)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Row(
-          children: [
-            Stack(
-              alignment: Alignment.center,
-              children: [
-                Artwork(url: t.artworkUrl, size: 52, radius: 14),
-                AnimatedOpacity(
-                  opacity: isCurrent ? 1 : 0,
-                  duration: SegueMotion.medium,
-                  child: Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.45),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: EqualizerBars(active: playing, color: Colors.white),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+    void note(String msg) => ScaffoldMessenger.maybeOf(context)
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(segueToast(msg));
+
+    // Phones: pull right to play it next, left to like (or unlike).
+    return SwipeActions(
+      start: SwipeAction(
+        icon: Icons.playlist_play_rounded,
+        color: SegueColors.success,
+        onAction: () {
+          ref.read(playerProvider).addNext(t);
+          note('Сыграет следующим'.tr);
+        },
+      ),
+      end: SwipeAction(
+        icon: liked ? Icons.heart_broken_rounded : Icons.favorite_rounded,
+        color: const Color(0xFFFF6B81),
+        onAction: () {
+          ref.read(libraryProvider).setLiked(t, !liked);
+          note(liked ? 'Убрано из любимых'.tr : 'Добавлено в любимые'.tr);
+        },
+      ),
+      child: PressScale(
+        scale: 0.98,
+        hoverRadius: 18,
+        onWarm: () => ref.read(playerProvider).warm(t),
+        onTap: () {
+          ref
+              .read(playerProvider)
+              .tapTrack(tracks, index, context: playContext);
+          onPlayed?.call();
+        },
+        onLongPress: () =>
+            showTrackActions(context, ref, t, onRemove: onRemove),
+        child: AnimatedContainer(
+          duration: SegueMotion.medium,
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            color: isCurrent
+                ? accent.withValues(alpha: 0.10)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Row(
+            children: [
+              Stack(
+                alignment: Alignment.center,
                 children: [
-                  AnimatedDefaultTextStyle(
+                  Artwork(url: t.artworkUrl, size: 52, radius: 14),
+                  AnimatedOpacity(
+                    opacity: isCurrent ? 1 : 0,
                     duration: SegueMotion.medium,
-                    style: TextStyle(
-                      fontFamily: DefaultTextStyle.of(context).style.fontFamily,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: isCurrent ? accent : SegueColors.text,
-                    ),
-                    child: Text(
-                      t.displayTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Row(
-                    children: [
-                      if (sourceLabel != null) ...[
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 6,
-                            vertical: 1,
-                          ),
-                          decoration: surface(
-                            context,
-                            color: Colors.white.withValues(alpha: 0.07),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            sourceLabel!,
-                            style: TextStyle(
-                              color: SegueColors.textDim,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.2,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                      ],
-                      Expanded(
-                        child: Text(
-                          t.artist,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: SegueColors.textDim,
-                            fontSize: 13,
-                          ),
-                        ),
+                    child: Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(14),
                       ),
-                    ],
+                      child: EqualizerBars(
+                        active: playing,
+                        color: Colors.white,
+                      ),
+                    ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(width: 8),
-            DownloadBadge(track: t),
-            LikeButton(track: t, liked: liked, size: 20),
-            Text(
-              formatDuration(t.duration),
-              style: TextStyle(
-                color: SegueColors.textDim,
-                fontSize: 12,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
-            PressScale(
-              scale: 0.85,
-              onTap: () =>
-                  showTrackActions(context, ref, t, onRemove: onRemove),
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(8, 8, 2, 8),
-                child: Icon(
-                  Icons.more_horiz_rounded,
-                  color: SegueColors.textDim,
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    AnimatedDefaultTextStyle(
+                      duration: SegueMotion.medium,
+                      style: TextStyle(
+                        fontFamily: DefaultTextStyle.of(context)
+                            .style
+                            .fontFamily,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: isCurrent ? accent : SegueColors.text,
+                      ),
+                      child: Text(
+                        t.displayTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        if (sourceLabel != null) ...[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1,
+                            ),
+                            decoration: surface(
+                              context,
+                              color: Colors.white.withValues(alpha: 0.07),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              sourceLabel!,
+                              style: TextStyle(
+                                color: SegueColors.textDim,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.2,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        Expanded(
+                          child: Text(
+                            t.artist,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: SegueColors.textDim,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-            ),
-          ],
+              const SizedBox(width: 8),
+              DownloadBadge(track: t),
+              LikeButton(track: t, liked: liked, size: 20),
+              // Same width with or without a length, so the icons of all
+              // rows stay in one column.
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 34),
+                child: Text(
+                  formatDuration(t.duration),
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    color: SegueColors.textDim,
+                    fontSize: 12,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              PressScale(
+                scale: 0.85,
+                onTap: () =>
+                    showTrackActions(context, ref, t, onRemove: onRemove),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(8, 8, 2, 8),
+                  child: Icon(
+                    Icons.more_horiz_rounded,
+                    color: SegueColors.textDim,
+                  ),
+                ),
+              ),
+              ?trailing,
+            ],
+          ),
         ),
       ),
     );

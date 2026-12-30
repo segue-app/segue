@@ -235,6 +235,7 @@ class _Hotkeys extends StatelessWidget {
     ('M', 'Выключить звук'.tr),
     ('L', 'В любимые'.tr),
     ('⌘/Ctrl + F', 'Поиск'.tr),
+    ('F', 'Во весь экран (Esc — выйти)'.tr),
   ];
 
   @override

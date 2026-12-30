@@ -39,6 +39,8 @@ import '../widgets/slow_ticker.dart';
 import 'package:segue_core/l10n.dart';
 
 import 'smart_playlist_screen.dart';
+import 'stats_screen.dart';
+import 'year_review.dart';
 import 'mix_screen.dart';
 import '../widgets/h_scroll.dart';
 import '../widgets/segue_loader.dart';
@@ -116,6 +118,7 @@ class HomeScreen extends ConsumerWidget {
                     onOpenLibrary();
                   },
                 ),
+                const _YearReview(),
                 const _ForYou(),
                 const _NewReleases(),
                 const _YourArtists(),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'segue_sheet.dart';
 
 import 'package:flutter/material.dart';
@@ -124,6 +126,14 @@ Future<void> showTrackActions(
                 onTap: () {
                   Navigator.pop(sheet);
                   AppNav.artistByName(context, ref, track.artist);
+                },
+              ),
+              _Action(
+                icon: Icons.album_rounded,
+                label: 'Перейти к альбому'.tr,
+                onTap: () {
+                  Navigator.pop(sheet);
+                  unawaited(AppNav.albumOfTrack(context, ref, track));
                 },
               ),
               _Action(

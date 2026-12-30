@@ -43,13 +43,37 @@ part 'search_parts.dart';
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
 
+  /// Puts the cursor in the search box and brings up the keyboard (the
+  /// Search tab tapped again, so a double tap starts typing).
+  static void focus() => _focusAsked.value++;
+  static final _focusAsked = ValueNotifier<int>(0);
+
   @override
   ConsumerState<SearchScreen> createState() => _SearchScreenState();
 }
 
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _controller = TextEditingController();
+  final _field = FocusNode();
   Timer? _debounce;
+
+  @override
+  void initState() {
+    super.initState();
+    SearchScreen._focusAsked.addListener(_focus);
+  }
+
+  void _focus() {
+    if (!mounted) return;
+    // Back at the top of the tab first: the box is on the search page.
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    _field.requestFocus();
+    _controller.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _controller.text.length,
+    );
+  }
+
   String _query = '';
 
   /// Which source to show; null shows everything, merged.
@@ -58,6 +82,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   @override
   void dispose() {
     _debounce?.cancel();
+    SearchScreen._focusAsked.removeListener(_focus);
+    _field.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -97,6 +123,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: TextField(
                             controller: _controller,
+                            focusNode: _field,
                             onChanged: _onChanged,
                             onSubmitted: (v) {
                               setState(() => _query = v);

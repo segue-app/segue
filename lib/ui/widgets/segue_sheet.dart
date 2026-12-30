@@ -43,26 +43,34 @@ class _GlassSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The tint and the sheen are two layers: in one BoxDecoration the
+    // gradient replaces the colour, and the sheet came out see-through
+    // (its rows over the player's buttons).
     final pane = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: _top,
         // Deeper where there's no blur: text must stay readable over
         // whatever is under it.
         color: SegueColors.surface.withValues(alpha: blur ? 0.72 : 0.94),
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Colors.white.withValues(alpha: 0.07),
-            Colors.white.withValues(alpha: 0.0),
-          ],
-          stops: const [0, 0.35],
-        ),
-        border: const Border(
-          top: BorderSide(color: Color(0x33FFFFFF), width: 0.8),
-        ),
       ),
-      child: child,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: _top,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Colors.white.withValues(alpha: 0.07),
+              Colors.white.withValues(alpha: 0.0),
+            ],
+            stops: const [0, 0.35],
+          ),
+          border: const Border(
+            top: BorderSide(color: Color(0x33FFFFFF), width: 0.8),
+          ),
+        ),
+        child: child,
+      ),
     );
     return ClipRRect(
       borderRadius: _top,

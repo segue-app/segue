@@ -113,6 +113,23 @@ class MainFlutterWindow: NSWindow {
     windowChannel = FlutterMethodChannel(
       name: "fm.segue/window",
       binaryMessenger: flutterViewController.engine.binaryMessenger)
+    // Full screen (F in the app): the Mac's own, in a Space of its own.
+    windowChannel?.setMethodCallHandler { [weak self] call, result in
+      guard let self else { return result(false) }
+      let full = self.styleMask.contains(.fullScreen)
+      switch call.method {
+      case "toggleFullScreen":
+        self.toggleFullScreen(nil)
+        result(!full)
+      case "exitFullScreen":
+        if full { self.toggleFullScreen(nil) }
+        result(false)
+      case "isFullScreen":
+        result(full)
+      default:
+        result(FlutterMethodNotImplemented)
+      }
+    }
     let nc = NotificationCenter.default
     for name in [
       NSApplication.didBecomeActiveNotification,

@@ -8,6 +8,10 @@ import 'package:segue_core/l10n.dart';
 
 import '../core/catalog/catalog.dart';
 
+import 'package:segue_core/track.dart';
+
+import 'widgets/toast.dart';
+
 /// Opens pages inside the current tab from anywhere (track menus, the
 /// full-screen player). The shell plugs its navigator in.
 abstract final class AppNav {
@@ -16,6 +20,27 @@ abstract final class AppNav {
   static void push(Route<void> route) => pushInTab?.call(route);
 
   static void album(int id) => push(AlbumScreen.route(id));
+
+  /// Finds the album a song is on (Deezer) and opens it.
+  static Future<void> albumOfTrack(
+    BuildContext context,
+    WidgetRef ref,
+    Track t,
+  ) async {
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    try {
+      final id = await ref
+          .read(catalogProvider)
+          .albumOf(t.artist, t.displayTitle, length: t.duration);
+      if (id == null) {
+        messenger?.showSnackBar(segueToast('Не нашёл альбом этого трека'.tr));
+        return;
+      }
+      album(id);
+    } catch (_) {
+      messenger?.showSnackBar(segueToast('Каталог сейчас недоступен'.tr));
+    }
+  }
 
   /// Finds the artist by name (the first one of "A, B" / "A & B") on Deezer.
   static Future<void> artistByName(

@@ -194,6 +194,7 @@ class _Results extends ConsumerWidget {
           if (withArtists && i == 0) return _ArtistRow(query: query);
           final k = withArtists ? i - 1 : i;
           return StaggeredEntrance(
+            key: ValueKey(tracks[k].key),
             // Items arriving later (a slower source) shouldn't wait long.
             index: k % 12,
             child: TrackTile(

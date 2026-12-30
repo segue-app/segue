@@ -35,41 +35,49 @@ class _CoverArea extends StatelessWidget {
         final size = math.min(c.maxWidth, c.maxHeight - 32);
         if (size < 96) return const SizedBox();
         return Center(
-          child: AnimatedScale(
-            scale: playing ? 1 : 0.86,
-            duration: SegueMotion.slow,
-            curve: SegueMotion.spring,
-            child: AnimatedContainer(
+          // Double tap: the cover up close.
+          child: GestureDetector(
+            onDoubleTap: art == null
+                ? null
+                : () => unawaited(showCoverViewer(context, art)),
+            child: AnimatedScale(
+              scale: playing ? 1 : 0.86,
               duration: SegueMotion.slow,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(28),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: playing ? 0.5 : 0.3),
-                    blurRadius: playing ? 48 : 24,
-                    offset: const Offset(0, 24),
-                  ),
-                ],
-              ),
-              // One Hero outside the switcher: two heroes with the same tag
-              // must never coexist.
-              child: Hero(
-                tag: 'artwork',
-                child: AnimatedSwitcher(
-                  duration: SegueMotion.slow,
-                  switchInCurve: SegueMotion.ease,
-                  transitionBuilder: (child, anim) => FadeTransition(
-                    opacity: anim,
-                    child: ScaleTransition(
-                      scale: Tween(begin: 0.92, end: 1.0).animate(anim),
-                      child: child,
+              curve: SegueMotion.spring,
+              child: AnimatedContainer(
+                duration: SegueMotion.slow,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(
+                        alpha: playing ? 0.5 : 0.3,
+                      ),
+                      blurRadius: playing ? 48 : 24,
+                      offset: const Offset(0, 24),
                     ),
-                  ),
-                  child: Artwork(
-                    key: ValueKey(art),
-                    url: art,
-                    size: size,
-                    radius: 28,
+                  ],
+                ),
+                // One Hero outside the switcher: two heroes with the same tag
+                // must never coexist.
+                child: Hero(
+                  tag: 'artwork',
+                  child: AnimatedSwitcher(
+                    duration: SegueMotion.slow,
+                    switchInCurve: SegueMotion.ease,
+                    transitionBuilder: (child, anim) => FadeTransition(
+                      opacity: anim,
+                      child: ScaleTransition(
+                        scale: Tween(begin: 0.92, end: 1.0).animate(anim),
+                        child: child,
+                      ),
+                    ),
+                    child: Artwork(
+                      key: ValueKey(art),
+                      url: art,
+                      size: size,
+                      radius: 28,
+                    ),
                   ),
                 ),
               ),
@@ -563,53 +571,80 @@ class _Swipe extends StatefulWidget {
 }
 
 class _SwipeState extends State<_Swipe> with SingleTickerProviderStateMixin {
-  late final AnimationController _back = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 420),
-  )..addListener(_springBack);
-
-  void _springBack() => setState(
-    () => _dx = _from * (1 - SegueMotion.spring.transform(_back.value)),
-  );
-
-  double _dx = 0;
-  double _from = 0;
+  /// Sideways offset of the cover, in pixels.
+  late final _dx = AnimationController.unbounded(vsync: this);
 
   @override
   void dispose() {
-    _back.dispose();
+    _dx.dispose();
     super.dispose();
   }
+
+  /// Let go far or fast enough: the cover flies off that way, the song
+  /// changes, and the next cover comes in from the other side. Otherwise
+  /// it springs back.
+  Future<void> _release(double v, double width) async {
+    final dx = _dx.value;
+    final far = dx.abs() > width * 0.22 || v.abs() > 700;
+    final toNext = dx < 0 || (dx == 0 && v < 0);
+    final go = !far
+        ? null
+        : toNext
+        ? widget.onNext
+        : widget.onPrevious;
+    if (go == null) {
+      await _spring(0, v);
+      return;
+    }
+    Haptics.selection();
+    final out = toNext ? -width : width;
+    await _dx.animateTo(
+      out,
+      duration: const Duration(milliseconds: 160),
+      curve: Curves.easeInCubic,
+    );
+    if (!mounted) return;
+    go();
+    _dx.value = -out * 0.45;
+    await _spring(0, 0);
+  }
+
+  Future<void> _spring(double to, double velocity) => _dx
+      .animateWith(
+        SpringSimulation(
+          const SpringDescription(mass: 1, stiffness: 320, damping: 30),
+          _dx.value,
+          to,
+          velocity,
+        ),
+      )
+      .then((_) => _dx.value = to);
 
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onHorizontalDragStart: (_) => _back.stop(),
-      onHorizontalDragUpdate: (d) => setState(() => _dx += d.delta.dx),
-      onHorizontalDragEnd: (d) {
-        final v = d.primaryVelocity ?? 0;
-        final far = _dx.abs() > width * 0.22 || v.abs() > 700;
-        if (far && (_dx < 0 || v < -700) && widget.onNext != null) {
-          Haptics.selection();
-          widget.onNext!();
-        } else if (far && (_dx > 0 || v > 700) && widget.onPrevious != null) {
-          Haptics.selection();
-          widget.onPrevious!();
-        }
-        _from = _dx;
-        _back.forward(from: 0);
-      },
-      child: Transform.translate(
-        offset: Offset(_dx, 0),
-        child: Transform.rotate(
-          angle: (_dx / width) * 0.12,
-          child: Opacity(
-            opacity: (1 - (_dx.abs() / width) * 0.6).clamp(0.4, 1.0),
-            child: widget.child,
-          ),
-        ),
+      onHorizontalDragStart: (_) => _dx.stop(),
+      onHorizontalDragUpdate: (d) => _dx.value += d.delta.dx,
+      onHorizontalDragEnd: (d) =>
+          unawaited(_release(d.primaryVelocity ?? 0, width)),
+      child: AnimatedBuilder(
+        animation: _dx,
+        child: widget.child,
+        builder: (context, child) {
+          final dx = _dx.value;
+          return Transform.translate(
+            offset: Offset(dx, 0),
+            child: Transform.rotate(
+              angle: (dx / width) * 0.12,
+              child: Opacity(
+                opacity: (1 - (dx.abs() / width) * 0.6).clamp(0.4, 1.0),
+                child: child,
+              ),
+            ),
+          );
+        },
       ),
     );
   }

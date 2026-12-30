@@ -108,6 +108,64 @@ class _RadiosState extends ConsumerState<_Radios> {
   }
 }
 
+/// In December (and January, for the year gone): your year in review,
+/// once there's enough of it to tell.
+class _YearReview extends ConsumerWidget {
+  const _YearReview();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final range = reviewRange();
+    if (range == null) return const SizedBox.shrink();
+    final plays = ref.watch(playCountProvider(statsSpan(range)));
+    if (plays < 20) return const SizedBox.shrink();
+    final year = DateTime.now().year - (range == StatsRange.lastYear ? 1 : 0);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+      child: PressScale(
+        scale: 0.98,
+        onTap: () => Navigator.of(
+          context,
+          rootNavigator: true,
+        ).push(YearReview.route(range)),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(SegueRadius.xl),
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFFFF8A5B), Color(0xFFE0457B), Color(0xFF7B5CFF)],
+            ),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.auto_awesome_rounded, color: Colors.white),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Итоги {0}'.trArgs(['$year']),
+                      style: SegueText.title.copyWith(color: Colors.white),
+                    ),
+                    Text(
+                      'Что ты слушал больше всего за год'.tr,
+                      style: SegueText.body.copyWith(color: Colors.white70),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: Colors.white),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// "Для тебя": smart playlists that fill themselves from your listening.
 class _ForYou extends ConsumerWidget {
   const _ForYou();

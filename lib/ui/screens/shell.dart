@@ -20,6 +20,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/library/library.dart';
 import '../../core/player/player.dart';
+import '../../core/window_mode.dart';
 import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
 import '../app_nav.dart';
@@ -368,6 +369,17 @@ class _ShellState extends ConsumerState<Shell> {
       _select(1);
       return true;
     }
+    // F: full screen without the window's frame; Esc leaves it.
+    if (WindowMode.supported && !repeat) {
+      if (k == LogicalKeyboardKey.keyF && !mod && !keys.isAltPressed) {
+        unawaited(WindowMode.toggle());
+        return true;
+      }
+      if (k == LogicalKeyboardKey.escape && WindowMode.full) {
+        unawaited(WindowMode.exit());
+        return true;
+      }
+    }
     if (player.current == null) return false;
     void seekBy(int seconds) {
       final pos = ref.read(positionProvider).value ?? Duration.zero;
@@ -431,6 +443,8 @@ class _ShellState extends ConsumerState<Shell> {
   /// Every section opens at its own start page: a menu item always shows
   /// that section, never a page left open inside it earlier.
   void _select(int tab) {
+    // Search tapped while already on it: straight to typing.
+    if (tab == 1 && _tab == 1) SearchScreen.focus();
     _navigators[tab].currentState?.popUntil((r) => r.isFirst);
     setState(() => _tab = tab);
   }
@@ -560,13 +574,18 @@ class _ShellState extends ConsumerState<Shell> {
             else
               _framed(
                 content,
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const MiniPlayer(),
-                    _BottomBar(tab: _tab, onSelect: _select),
-                  ],
-                ),
+                // While typing, the keyboard takes the bottom of the screen:
+                // the player and the tabs step aside instead of riding up
+                // on it over the list.
+                MediaQuery.viewInsetsOf(context).bottom > 0
+                    ? const SizedBox(width: double.infinity)
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const MiniPlayer(),
+                          _BottomBar(tab: _tab, onSelect: _select),
+                        ],
+                      ),
               ),
           ],
         ),

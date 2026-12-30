@@ -27,6 +27,16 @@ void main() {
     expect(store.likedTracks().first.id, 'a');
   });
 
+  test('a length found while playing fills an untimed song once', () {
+    store.setLiked(_t('a'), true);
+    store.fillDuration(_t('a'), const Duration(seconds: 125));
+    expect(store.likedTracks().single.duration, const Duration(seconds: 125));
+    // A known length is never overwritten, nonsense is ignored.
+    store.fillDuration(_t('a'), const Duration(seconds: 3));
+    store.fillDuration(_t('b'), Duration.zero);
+    expect(store.likedTracks().single.duration, const Duration(seconds: 125));
+  });
+
   test('playlists: add keeps order, skips duplicates, soft-deletes', () {
     final id = store.createPlaylist('Road');
     expect(store.addToPlaylist(id, [_t('1'), _t('2')]), 2);

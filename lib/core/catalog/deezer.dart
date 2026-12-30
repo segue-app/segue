@@ -334,6 +334,33 @@ class Catalog {
     String title, {
     Duration? length,
     double minScore = 0,
+  }) async => await _best(
+    artist,
+    title,
+    length: length,
+    minScore: minScore,
+    has: (album) => (album['cover_xl'] ?? album['cover_big']) as String?,
+  );
+
+  /// The album the song is on, for "Go to album": only a sure match (the
+  /// same title and artist), not a guess. Null when there's none.
+  Future<int?> albumOf(String artist, String title, {Duration? length}) =>
+      _best(
+        artist,
+        title,
+        length: length,
+        minScore: 60,
+        has: (album) => (album['id'] as num?)?.toInt(),
+      );
+
+  /// The best found song's album, read with [has]; null if nothing scores
+  /// [minScore] or has it.
+  Future<T?> _best<T>(
+    String artist,
+    String title, {
+    required T? Function(Map album) has,
+    Duration? length,
+    double minScore = 0,
   }) async {
     final found = _data(
       await _get(
@@ -341,7 +368,7 @@ class Catalog {
       ),
     );
     final want = (artist: artist, title: title);
-    String? best;
+    T? best;
     var bestScore = 0.0;
     for (final j in found.cast<Map>()) {
       final secs = j['duration'] as int?;
@@ -353,10 +380,10 @@ class Catalog {
         secs == null ? null : Duration(seconds: secs),
       );
       final album = j['album'] as Map?;
-      final url = (album?['cover_xl'] ?? album?['cover_big']) as String?;
-      if (s > bestScore && s >= minScore && url != null) {
+      final v = album == null ? null : has(album);
+      if (s > bestScore && s >= minScore && v != null) {
         bestScore = s;
-        best = url;
+        best = v;
       }
     }
     return best;

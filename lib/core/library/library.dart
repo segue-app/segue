@@ -123,3 +123,30 @@ final smartTracksProvider = Provider.family<List<Track>, SmartList>(
 final searchHistoryProvider = Provider<SearchHistory>(
   (ref) => SearchHistory(ref.read(libraryProvider)),
 );
+
+/// Listening stats for a stretch of time (milliseconds since the epoch,
+/// end not included); re-read when something new is played.
+final statsProvider = Provider.family<ListeningStats, ({int from, int to})>(
+  (ref, p) => _read(
+    ref,
+    (s) => s.stats(
+      DateTime.fromMillisecondsSinceEpoch(p.from),
+      DateTime.fromMillisecondsSinceEpoch(p.to),
+    ),
+    _Area.plays,
+  ),
+);
+
+/// How many plays fall in a stretch of time: a single count, for the
+/// home screen's "year in review" card, which only needs to know if
+/// there's enough to show.
+final playCountProvider = Provider.family<int, ({int from, int to})>(
+  (ref, p) => _read(
+    ref,
+    (s) => s.playCount(
+      DateTime.fromMillisecondsSinceEpoch(p.from),
+      DateTime.fromMillisecondsSinceEpoch(p.to),
+    ),
+    _Area.plays,
+  ),
+);

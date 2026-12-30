@@ -10,6 +10,7 @@ import 'dart:math' as math;
 import 'dj_screen.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/library/library.dart';
@@ -22,6 +23,7 @@ import '../theme/artwork_colors.dart';
 import '../theme/theme.dart';
 import '../app_nav.dart';
 import '../widgets/artwork.dart';
+import '../widgets/cover_viewer.dart';
 import '../widgets/depth.dart';
 import 'devices_screen.dart';
 import 'cover_player.dart';
@@ -70,6 +72,18 @@ class NowPlayingScreen extends ConsumerStatefulWidget {
         curve: Curves.easeOutQuart,
         reverseCurve: Curves.easeInCubic,
       );
+      // A phone: the player rises from the mini player at the bottom like
+      // a sheet, and goes back down the same way (also where a pull-down
+      // let go of it). A computer: it fades in over the app.
+      if (Platform.isAndroid || Platform.isIOS) {
+        return SlideTransition(
+          position: Tween(
+            begin: const Offset(0, 1),
+            end: Offset.zero,
+          ).animate(curved),
+          child: child,
+        );
+      }
       return FadeTransition(
         opacity: curved,
         child: SlideTransition(
@@ -174,7 +188,12 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       child: GestureDetector(
         onVerticalDragStart: (_) => _showBehind(true),
         onVerticalDragUpdate: (d) =>
-            _drag.value = (_drag.value + d.delta.dy).clamp(0, 400),
+            // Follows the finger all the way: it used to stop dead
+            // 400 px down.
+            _drag.value = (_drag.value + d.delta.dy).clamp(
+              0,
+              MediaQuery.sizeOf(context).height,
+            ),
         onVerticalDragEnd: (d) {
           if (_drag.value > 120 || d.primaryVelocity! > 700) {
             Navigator.of(context).pop();

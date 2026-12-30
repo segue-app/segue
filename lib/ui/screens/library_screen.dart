@@ -27,6 +27,7 @@ import 'album_screen.dart';
 import 'playlist_screen.dart';
 import '../widgets/artwork.dart';
 import 'settings_screen.dart';
+import 'stats_screen.dart';
 
 import 'package:segue_core/l10n.dart';
 
@@ -70,6 +71,14 @@ class LibraryScreen extends ConsumerWidget {
                             child: Text(
                               'Библиотека'.tr,
                               style: SegueText.screen,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Статистика'.tr,
+                            icon: const Icon(Icons.insights_rounded),
+                            onPressed: () => pushUnique(
+                              Navigator.of(context),
+                              StatsScreen.route(),
                             ),
                           ),
                           IconButton(

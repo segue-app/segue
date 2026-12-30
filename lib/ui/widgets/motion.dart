@@ -144,7 +144,7 @@ class _PressScaleState extends State<PressScale> {
 }
 
 /// Fades and slides a list item in, staggered by its [index].
-class StaggeredEntrance extends StatelessWidget {
+class StaggeredEntrance extends StatefulWidget {
   const StaggeredEntrance({
     super.key,
     required this.index,
@@ -154,25 +154,58 @@ class StaggeredEntrance extends StatelessWidget {
   final int index;
   final Widget child;
 
+  /// Rows each list has already shown (by key): those come back without
+  /// the entrance; unkeyed rows get it only in the list's first moment.
+  static final _seen = Expando<Set<Key>>();
+  static final _shownAt = Expando<DateTime>();
+
   @override
-  Widget build(BuildContext context) {
+  State<StaggeredEntrance> createState() => _StaggeredEntranceState();
+}
+
+class _StaggeredEntranceState extends State<StaggeredEntrance> {
+  /// Decided once, when the row first appears: a rebuild mid-way must
+  /// neither restart it nor swap the row's widgets (that would lose its
+  /// state).
+  bool? _arrive;
+
+  bool _decide() {
     // Only the first screenful arrives with a flourish: rows built while
     // scrolling appear at once (each fade is an offscreen layer, and a
     // fling built dozens of them).
-    if (index >= 12 || MediaQuery.disableAnimationsOf(context)) return child;
-    final delay = (index * 0.06).clamp(0.0, 0.6);
+    if (widget.index >= 12 || MediaQuery.disableAnimationsOf(context)) {
+      return false;
+    }
+    // Scrolled away and back, the top rows are built again: they must
+    // just be there, not arrive a second time. New rows (a new search)
+    // still arrive.
+    final list = Scrollable.maybeOf(context);
+    if (list == null) return true;
+    final k = widget.key;
+    if (k != null) {
+      return (StaggeredEntrance._seen[list] ??= <Key>{}).add(k);
+    }
+    final now = DateTime.now();
+    final first = StaggeredEntrance._shownAt[list] ??= now;
+    return now.difference(first) <= const Duration(milliseconds: 700);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final arrive = _arrive ??= _decide();
+    final delay = arrive ? (widget.index * 0.035).clamp(0.0, 0.35) : 0.0;
     return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: 420 + (delay * 1000).round()),
-      curve: Interval(delay / (delay + 0.42), 1, curve: SegueMotion.ease),
+      tween: Tween(begin: arrive ? 0 : 1, end: 1),
+      duration: Duration(milliseconds: 380 + (delay * 1000).round()),
+      curve: Interval(delay / (delay + 0.38), 1, curve: SegueMotion.ease),
       builder: (context, t, child) => Opacity(
         opacity: t,
         child: Transform.translate(
-          offset: Offset(0, 14 * (1 - t)),
+          offset: Offset(0, 12 * (1 - t)),
           child: child,
         ),
       ),
-      child: child,
+      child: widget.child,
     );
   }
 }

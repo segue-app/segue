@@ -1,4 +1,9 @@
 import 'package:flutter/material.dart';
+
+import 'toast.dart';
+
+import 'confirm.dart';
+
 import 'package:flutter/rendering.dart' show RendererBinding;
 
 import 'liquid_glass.dart';
@@ -307,10 +312,11 @@ class _TrackCollectionViewState extends ConsumerState<TrackCollectionView> {
                       itemBuilder: (context, i) => _ReorderRow(
                         key: ValueKey(tracks[i].key),
                         index: i,
-                        child: TrackTile(
+                        builder: (grip) => TrackTile(
                           tracks: tracks,
                           index: i,
                           playContext: playContext,
+                          trailing: grip,
                           onRemove: onRemove == null
                               ? null
                               : () => onRemove(tracks[i]),
@@ -428,7 +434,9 @@ const likedGradient = LinearGradient(
   end: Alignment.bottomRight,
 );
 
-/// Header button: download every track of a list that isn't saved yet.
+/// Header button: download every track of a list that isn't saved yet;
+/// once all are, the same button takes them off the device again (asked
+/// first), so an album downloaded in one tap goes in one tap too.
 class DownloadAllButton extends ConsumerWidget {
   const DownloadAllButton({super.key, required this.tracks});
 
@@ -441,19 +449,39 @@ class DownloadAllButton extends ConsumerWidget {
       for (final t in tracks)
         if (t.source != SourceKind.local && !saved.contains(t.key)) t,
     ];
+    final here = [
+      for (final t in tracks)
+        if (saved.contains(t.key)) t,
+    ];
+    final all = missing.isEmpty && here.isNotEmpty;
     return HeaderIconButton(
-      icon: missing.isEmpty
-          ? Icons.download_done_rounded
-          : Icons.download_rounded,
-      onTap: () {
+      icon: all ? Icons.download_done_rounded : Icons.download_rounded,
+      tooltip: all ? 'Удалить с устройства'.tr : 'Скачать все'.tr,
+      onTap: () async {
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        if (all) {
+          final ok = await confirmDialog(
+            context,
+            title: 'Удалить скачанные треки?'.tr,
+            message: '{0} удалятся с устройства. В библиотеке и плейлисте они останутся.'
+                .trArgs([tracksLabel(here.length)]),
+          );
+          if (!ok) return;
+          final downloads = ref.read(downloadsProvider);
+          for (final t in here) {
+            await downloads.delete(t);
+          }
+          messenger?.showSnackBar(
+            segueToast(
+              'Удалено с устройства: {0}'.trArgs([tracksLabel(here.length)]),
+            ),
+          );
+          return;
+        }
         if (missing.isEmpty) return;
         ref.read(downloadsProvider).download(missing);
-        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-          SnackBar(
-            content: Text(
-              'Скачиваем {0}'.trArgs([tracksLabel(missing.length)]),
-            ),
-          ),
+        messenger?.showSnackBar(
+          segueToast('Скачиваем {0}'.trArgs([tracksLabel(missing.length)])),
         );
       },
     );
@@ -463,10 +491,13 @@ class DownloadAllButton extends ConsumerWidget {
 /// A song in a list that can be reordered. With a mouse the grip shows on
 /// hover, so the list isn't a column of grips; on touch it stays, faint.
 class _ReorderRow extends StatefulWidget {
-  const _ReorderRow({super.key, required this.index, required this.child});
+  const _ReorderRow({super.key, required this.index, required this.builder});
 
   final int index;
-  final Widget child;
+
+  /// The row, given the grip to put at its end: inside the row, so a
+  /// swipe moves it along with the song.
+  final Widget Function(Widget grip) builder;
 
   @override
   State<_ReorderRow> createState() => _ReorderRowState();
@@ -481,32 +512,29 @@ class _ReorderRowState extends State<_ReorderRow> {
     return MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
-      child: Row(
-        children: [
-          Expanded(child: widget.child),
-          // Grab here to move the song (a long press on the song itself
-          // opens its menu).
-          ReorderableDragStartListener(
-            index: widget.index,
-            child: MouseRegion(
-              cursor: SystemMouseCursors.grab,
-              child: AnimatedOpacity(
-                duration: SegueMotion.fast,
-                opacity: !mouse ? 0.6 : (_hover ? 1 : 0),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 14,
-                  ),
-                  child: Icon(
-                    Icons.drag_handle_rounded,
-                    color: SegueColors.textDim,
-                  ),
+      child: widget.builder(
+        // Grab here to move the song (a long press on the song itself
+        // opens its menu).
+        ReorderableDragStartListener(
+          index: widget.index,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.grab,
+            child: AnimatedOpacity(
+              duration: SegueMotion.fast,
+              opacity: !mouse ? 0.6 : (_hover ? 1 : 0),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 14,
+                ),
+                child: Icon(
+                  Icons.drag_handle_rounded,
+                  color: SegueColors.textDim,
                 ),
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

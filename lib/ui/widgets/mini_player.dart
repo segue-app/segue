@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:audio_service/audio_service.dart';
@@ -205,6 +207,93 @@ class _TrackInfo extends StatelessWidget {
   }
 }
 
+/// Swipe the cover and title sideways to change song: left for the next,
+/// right for the one before. They follow the finger; let go far or fast
+/// enough and they fly off that way, the new song sliding in from the
+/// other side. A short drag springs back. Taps still reach the bar.
+class _SwipeSkip extends StatefulWidget {
+  const _SwipeSkip({
+    required this.child,
+    required this.onNext,
+    required this.onPrevious,
+  });
+
+  final Widget child;
+  final Future<void> Function() onNext, onPrevious;
+
+  @override
+  State<_SwipeSkip> createState() => _SwipeSkipState();
+}
+
+class _SwipeSkipState extends State<_SwipeSkip>
+    with SingleTickerProviderStateMixin {
+  late final _dx = AnimationController.unbounded(vsync: this);
+  double _width = 1;
+
+  @override
+  void dispose() {
+    _dx.dispose();
+    super.dispose();
+  }
+
+  void _spring(double to, double velocity) => _dx.animateWith(
+    SpringSimulation(
+      const SpringDescription(mass: 1, stiffness: 380, damping: 32),
+      _dx.value,
+      to,
+      velocity,
+    ),
+  );
+
+  Future<void> _end(DragEndDetails d) async {
+    final v = d.primaryVelocity ?? 0;
+    final x = _dx.value;
+    final go = x.abs() > _width * 0.28 || (v.abs() > 650 && v.sign == x.sign);
+    if (!go || x == 0) {
+      _spring(0, v);
+      return;
+    }
+    final next = x < 0;
+    Haptics.tap();
+    await _dx.animateTo(
+      (next ? -1 : 1) * _width,
+      duration: const Duration(milliseconds: 150),
+      curve: Curves.easeInCubic,
+    );
+    if (!mounted) return;
+    unawaited(next ? widget.onNext() : widget.onPrevious());
+    // The new song comes in from the other side.
+    _dx.value = (next ? 1 : -1) * _width * 0.5;
+    _spring(0, 0);
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      _width = box.maxWidth;
+      return GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onHorizontalDragUpdate: (d) => _dx.value += d.delta.dx,
+        onHorizontalDragEnd: _end,
+        onHorizontalDragCancel: () => _spring(0, 0),
+        child: ClipRect(
+          child: AnimatedBuilder(
+            animation: _dx,
+            child: widget.child,
+            builder: (context, child) => Transform.translate(
+              offset: Offset(_dx.value, 0),
+              child: Opacity(
+                opacity: (1 - _dx.value.abs() / _width * 1.2).clamp(0.0, 1.0),
+                child: child,
+              ),
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
 /// Phone: cover, title, play/pause, next and a thin progress line.
 class _Compact extends ConsumerWidget {
   const _Compact({required this.item});
@@ -222,7 +311,13 @@ class _Compact extends ConsumerWidget {
           padding: const EdgeInsets.fromLTRB(8, 8, 6, 0),
           child: Row(
             children: [
-              Expanded(child: _TrackInfo(item: item)),
+              Expanded(
+                child: _SwipeSkip(
+                  onNext: player.skipToNext,
+                  onPrevious: player.skipToPrevious,
+                  child: _TrackInfo(item: item),
+                ),
+              ),
               PressScale(
                 haptic: true,
                 onTap: player.skipToPrevious,

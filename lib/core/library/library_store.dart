@@ -20,6 +20,7 @@ part 'library_likes.dart';
 part 'library_playlists.dart';
 part 'library_history.dart';
 part 'library_files.dart';
+part 'library_stats.dart';
 
 const _day = 24 * 60 * 60 * 1000;
 
@@ -374,6 +375,21 @@ class LibraryStore {
       'updated_at = excluded.updated_at, seq = excluded.seq',
       [t.key, jsonEncode(t.toJson()), _now, _nextSeq],
     );
+  }
+
+  /// The length the player found for a song the source didn't time:
+  /// written into the saved copy once, so lists show it from then on.
+  void fillDuration(Track t, Duration d) {
+    if (d <= Duration.zero || d > const Duration(hours: 6)) return;
+    final r = _db.select(
+      "SELECT json FROM tracks WHERE key = ? "
+      "AND json_extract(json, '\$.durationMs') IS NULL",
+      [t.key],
+    );
+    if (r.isEmpty) return;
+    final j = jsonDecode(r.first['json'] as String) as Map<String, dynamic>;
+    _saveTrack(Track.fromJson({...j, 'durationMs': d.inMilliseconds}));
+    _changed();
   }
 
   List<Track> _tracks(String sql, [List<Object?> args = const []]) => [
